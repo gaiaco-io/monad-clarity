@@ -8,7 +8,7 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 Clarity now answers `HEAD` on every GET route, so `curl -I` and link checkers get the page's
 real status instead of a 405. A 405 now says which methods the path does accept. GET requests
-are unchanged, and no signature changes.
+are unchanged, and no existing signature changes.
 
 ### Added
 - **Every GET route answers `HEAD`.** Until now a `HEAD` request matched the path, failed the

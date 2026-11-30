@@ -206,6 +206,17 @@ final class RouteTest extends TestCase
         self::assertSame('world', $get->content());
     }
 
+    public function testHeadPassesOverAnEarlierRouteForAnotherMethodToReachTheGet(): void
+    {
+        Route::post('/orders', fn () => Response::text('created', 201));
+        Route::get('/orders', fn () => Response::text('list'));
+
+        $response = Route::dispatch(self::request('HEAD', '/orders'));
+
+        self::assertSame(200, $response->status());
+        self::assertNull($response->header('Allow'));
+    }
+
     public function testHeadRunsTheGetRoutesMiddleware(): void
     {
         Route::get('/private', fn () => Response::text('secret'))
