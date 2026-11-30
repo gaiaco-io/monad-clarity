@@ -6,6 +6,8 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-11-30
+
 Clarity now answers `HEAD` on every GET route, so `curl -I` and link checkers get the page's
 real status instead of a 405. A 405 now says which methods the path does accept. GET requests
 are unchanged, and no existing signature changes.
@@ -25,10 +27,10 @@ are unchanged, and no existing signature changes.
 
 ### Changed
 - **Every response to a `HEAD` goes out without a body.** That includes a 404, a 405, and
-  whatever `Route::fallback()` returns. PHP's SAPI already discarded the echoed body of a
-  `HEAD` response, so `send()` emits the same bytes as before. The difference is in
-  `content()` and `toPsr7()`, which now hold no body for a `HEAD`, so a PSR-7 runtime that
-  does not strip bodies itself sends none either.
+  whatever `Route::fallback()` returns. On PHP 8.6.0's `php -S`, PHP already discarded the
+  echoed body of a `HEAD` response; nginx, Apache and PHP-FPM were not tested. Either way,
+  `content()` and `toPsr7()` now hold no body for a `HEAD`, so a PSR-7 runtime that does not
+  strip bodies itself sends none either. See `ReleaseNotes_1.13.0.md`.
 - **A 405 carries an `Allow` header** naming the methods the path accepts, in registration
   order, with `HEAD` after `GET` (RFC 9110 §15.5.6). Before, it named none.
 
@@ -41,7 +43,7 @@ Worth knowing:
 - **A `stream()` callback that sets headers with `header()`** does not run for `HEAD`, so
   those headers are not sent. Set them with `withHeader()` to have `HEAD` carry them.
 - **An uncaught exception** during a `HEAD` is still rendered by `Mediator`, outside
-  `Route::dispatch()`. Its body is discarded by PHP's SAPI as before.
+  `Route::dispatch()`, so `withoutBody()` is not applied to it.
 
 ### Tests
 - **`RouteTest`** pins the `HEAD` behaviour:
