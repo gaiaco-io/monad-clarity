@@ -176,7 +176,8 @@ server: PHP discards a `HEAD` body there without Clarity's help (§2.3).
 ### 5.3 The release checklist
 
 `ReleasePolicy.md`'s Packagist publication checklist. The release commit ticks what was done
-before the tag. Items 4, 6, 8 and 9 are ticked by a post-tag record.
+before the tag, and item 7 once `monad-www` #22 merged. Items 4, 6, 8 and 9 are ticked by a
+post-tag record.
 
 - [x] 1. `CHANGELOG.md` has its `[1.13.0]` section.
 - [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, and the branch
@@ -185,8 +186,8 @@ before the tag. Items 4, 6, 8 and 9 are ticked by a post-tag record.
 - [ ] 4. `mitosis health` against a fresh `create-project` resolving 1.13.0 from Packagist.
 - [x] 5. `.gitattributes` `export-ignore` list current. No file was added outside `resources/`.
 - [ ] 6. Tag pushed, and Packagist confirmed.
-- [ ] 7. Website documentation: the routing page's 404-vs-405 section and the Response page's
-  method list, in `monad-www`, merged before the tag.
+- [x] 7. Website documentation. `monad-www` #22 documents `HEAD` and `Allow` on the Routing page
+  and `withoutBody()` on the Response page, and was merged before the tag.
 - [ ] 8. Skeleton mirrors. Neither `CrossRepoContracts.md` nor `RepoMap.md` changed, so no sync is
   expected; to be confirmed byte-identical against the `v1.13.0` copies.
 - [ ] 9. README Status line: this repository's is `1.13.0`; the skeleton's "resolves to" line is
