@@ -150,12 +150,23 @@ final class Route
      * Match $request against the registered routes and invoke the winning action (running
      * its middleware pipeline first). Returns 405 if some route matched the path but not
      * the method, 404 if no route matched the path at all (falling back to fallback() if set).
+     *
+     * Every GET route answers HEAD too: the same route, middleware, and controller, so the
+     * status and headers are exactly the GET's, and the body is then removed. Whatever answers
+     * a HEAD, including a 404, a 405, or the fallback, goes out without a body.
      */
     public static function dispatch(Request $request): Response
     {
+        $response = self::respond($request);
+
+        return $request->method() === 'HEAD' ? $response->withoutBody() : $response;
+    }
+
+    private static function respond(Request $request): Response
+    {
         $path = $request->path();
         $method = $request->method();
-        $pathMatchedSomeMethod = false;
+        $allowedMethods = [];
 
         foreach (self::$routes as $route) {
             $parameters = self::matchPattern($route['pattern'], $route['wheres'], $path);
@@ -164,9 +175,15 @@ final class Route
                 continue;
             }
 
-            $pathMatchedSomeMethod = true;
+            $answersHead = $route['method'] === 'GET';
 
-            if ($route['method'] !== $method) {
+            if ($route['method'] !== $method && !($method === 'HEAD' && $answersHead)) {
+                $allowedMethods[$route['method']] = true;
+
+                if ($answersHead) {
+                    $allowedMethods['HEAD'] = true;
+                }
+
                 continue;
             }
 
@@ -181,8 +198,10 @@ final class Route
             );
         }
 
-        if ($pathMatchedSomeMethod) {
-            return Response::text('Method Not Allowed', 405);
+        // RFC 9110 §15.5.6: a 405 must say which methods the path does accept.
+        if ($allowedMethods !== []) {
+            return Response::text('Method Not Allowed', 405)
+                ->withHeader('Allow', implode(', ', array_keys($allowedMethods)));
         }
 
         if (self::$fallback !== null) {

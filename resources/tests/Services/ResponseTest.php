@@ -159,4 +159,66 @@ final class ResponseTest extends TestCase
         self::assertSame('application/json', $psr7->getHeaderLine('Content-Type'));
         self::assertSame('{"a":1}', (string) $psr7->getBody());
     }
+
+    public function testWithoutBodyKeepsStatusAndHeadersButNotContent(): void
+    {
+        $original = Response::text('hello', 201)->withHeader('X-Trace', 'abc');
+
+        $bodyless = $original->withoutBody();
+
+        self::assertSame(201, $bodyless->status());
+        self::assertSame('text/plain; charset=utf-8', $bodyless->header('Content-Type'));
+        self::assertSame('abc', $bodyless->header('X-Trace'));
+        self::assertSame('', $bodyless->content());
+        self::assertSame('hello', $original->content());
+    }
+
+    public function testWithoutBodySendsNothingAfterTheHeaders(): void
+    {
+        ob_start();
+        Response::text('hello world')->withoutBody()->send();
+        $output = ob_get_clean();
+
+        self::assertSame('', $output);
+    }
+
+    public function testWithoutBodyNeverRunsTheStreamCallback(): void
+    {
+        $called = false;
+        $response = Response::stream(function () use (&$called) {
+            $called = true;
+            echo 'streamed';
+        })->withoutBody();
+
+        ob_start();
+        $response->send();
+        $output = ob_get_clean();
+
+        self::assertFalse($called);
+        self::assertSame('', $output);
+    }
+
+    public function testWithoutBodyKeepsAnExistingContentLength(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'clarity-head-');
+        file_put_contents($path, 'twelve bytes');
+
+        try {
+            $response = Response::download($path)->withoutBody();
+        } finally {
+            unlink($path);
+        }
+
+        self::assertSame('12', $response->header('Content-Length'));
+        self::assertSame('', $response->content());
+    }
+
+    public function testWithoutBodyCarriesThroughToPsr7(): void
+    {
+        $psr7 = Response::json(['a' => 1])->withoutBody()->toPsr7();
+
+        self::assertSame(200, $psr7->getStatusCode());
+        self::assertSame('application/json', $psr7->getHeaderLine('Content-Type'));
+        self::assertSame('', (string) $psr7->getBody());
+    }
 }

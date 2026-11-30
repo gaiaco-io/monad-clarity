@@ -6,6 +6,56 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-11-30
+
+Clarity now answers `HEAD` on every GET route, so `curl -I` and link checkers get the page's
+real status instead of a 405. A 405 now says which methods the path does accept. GET requests
+are unchanged, and no existing signature changes.
+
+### Added
+- **Every GET route answers `HEAD`.** Until now a `HEAD` request matched the path, failed the
+  exact method check, and got `405 Method Not Allowed`. `Route::dispatch()` now answers it
+  with the GET route that would have served the same path. The route goes through the same
+  middleware and controller, so authentication, RBAC, and rate limiting apply as they do to
+  the GET, and the status and headers are the GET's (RFC 9110 §9.3.2). Then the body is
+  removed. There is no `Route::head()`, because no route could be registered for `HEAD`
+  before, so nothing can conflict.
+- **`Response::withoutBody()`**: the same status and headers, with no content. A `stream()`
+  callback is dropped unrun, so a `HEAD` never pays for a stream's work. A `Content-Length`
+  already set, as `download()` sets it, is kept. None is added, because a server that
+  compresses the GET would make an invented one false.
+
+### Changed
+- **Every response to a `HEAD` goes out without a body.** That includes a 404, a 405, and
+  whatever `Route::fallback()` returns. On PHP 8.6.0's `php -S`, PHP already discarded the
+  echoed body of a `HEAD` response; nginx, Apache and PHP-FPM were not tested. Either way,
+  `content()` and `toPsr7()` now hold no body for a `HEAD`, so a PSR-7 runtime that does not
+  strip bodies itself sends none either. See `ReleaseNotes_1.13.0.md`.
+- **A 405 carries an `Allow` header** naming the methods the path accepts, in registration
+  order, with `HEAD` after `GET` (RFC 9110 §15.5.6). Before, it named none.
+
+Worth knowing:
+- **A `HEAD` now runs the GET controller**, where it used to stop at a 405. A GET handler
+  with side effects, such as counting views or consuming a single-use link, now runs them
+  for link checkers too. Crawlers already send GET, so such a handler was already unsafe.
+- **`$request->method()` stays `'HEAD'`**, so a controller can tell the two apart.
+  `Csrf` already treats `HEAD` as safe, and `Jsonify` does not read a `HEAD` body.
+- **A `stream()` callback that sets headers with `header()`** does not run for `HEAD`, so
+  those headers are not sent. Set them with `withHeader()` to have `HEAD` carry them.
+- **An uncaught exception** during a `HEAD` is still rendered by `Mediator`, outside
+  `Route::dispatch()`, so `withoutBody()` is not applied to it.
+
+### Tests
+- **`RouteTest`** pins the `HEAD` behaviour:
+  - It returns the GET's status and headers with no body, and runs the GET route's middleware.
+  - The controller sees `'HEAD'`.
+  - A POST-only path still returns 405 with `Allow: POST`.
+  - A 404 and the fallback lose their bodies.
+  - `Allow` names each method once.
+- **`ResponseTest`** pins `withoutBody()`. It keeps the status and headers, `send()` emits
+  nothing, a stream callback never runs, a `download()`'s `Content-Length` survives, and the
+  PSR-7 body is empty.
+
 ## [1.12.2] - 2026-11-23
 
 `Gemini::complete()` stops putting the API key in the URL. It now sends the key in the

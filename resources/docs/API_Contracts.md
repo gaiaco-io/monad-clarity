@@ -41,8 +41,12 @@ Response::download(string $path, ?string $name = null): Response
 Response::redirect(string $to, int $status = 302): Response
 Response::noContent(): Response
 Response::stream(callable $callback): Response
+$response->withoutBody(): Response                            // since 1.13.0
 $response->toPsr7(): Psr\Http\Message\ResponseInterface
 ```
+
+- `withoutBody()` keeps the status and every header and drops the content; a `stream()`
+  callback is dropped unrun. It is what `Route::dispatch()` returns for a `HEAD` request.
 
 - A controller returning a plain PHP array is valid; Route converts it to a JSON response predictably (§21.3) — this conversion rule is stable.
 
@@ -66,6 +70,12 @@ $route->where(string $parameter, string $pattern): Route
   parameters, route constraints (`where()`), fallback route, and a distinct 404 (no matching
   route) vs 405 (matching route, wrong method) response (§22.2). Route model binding is an
   optional extension, not a required core behaviour.
+- Since 1.13.0, every GET route also answers `HEAD`, through the same middleware and
+  controller, so the status and headers are the GET's. The body is removed, as it is from every
+  response to a `HEAD`, including a 404, a 405, and the fallback. `$request->method()` still
+  returns `'HEAD'`. There is no `Route::head()`.
+- Since 1.13.0, a 405 carries an `Allow` header naming the methods the path accepts, with
+  `HEAD` listed wherever `GET` is (RFC 9110 §15.5.6).
 
 ## Services\View — `Monad\Clarity\Services\View`
 

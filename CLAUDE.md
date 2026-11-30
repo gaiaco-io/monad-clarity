@@ -182,6 +182,16 @@ canonical for every document below — where the skeleton repo carries a mirror,
     session charges nothing, though the earlier session stays payable until it expires, and a
     fresh key for a refund can refund twice. So Stripe's own "try another key" is never passed
     through (§2.5).
+- `ReleaseNotes_1.13.0.md` — WHAT ships in 1.13.0 (`HEAD` on every GET route,
+  `Response::withoutBody()`, and `Allow` on every 405), and the decisions behind it. FROZEN since
+  the tag. Read before touching how `Route::dispatch()` matches a method or emits a response. The
+  three most load-bearing:
+  - **A `HEAD` runs the GET route's middleware and controller**, so its status and headers are
+    the GET's, and `$request->method()` stays `'HEAD'` (§2.2).
+  - **Clarity removes the body itself** rather than trusting the server, so a `stream()` callback
+    never runs and `toPsr7()` carries no body for a `HEAD` (§2.3).
+  - **Headers a stream callback sets with `header()` are not sent for `HEAD`.** RFC 9110 allows
+    that, and running the callback would hang an endless stream; `withHeader()` is the way (§2.4).
 - `GapAnalysis_BuildPlan_1.6.0.md` — the five-phase build sequence for 1.6.0 and its
   acceptance gate. Superseded as specification by the release notes above; still live for
   sequence and for which phases remain.
