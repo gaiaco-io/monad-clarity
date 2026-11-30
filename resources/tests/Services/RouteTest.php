@@ -169,6 +169,98 @@ final class RouteTest extends TestCase
         self::assertSame(404, Route::dispatch(self::request('GET', '/no-such-route'))->status());
     }
 
+    public function testMethodNotAllowedNamesTheMethodsThePathDoesAllow(): void
+    {
+        Route::get('/orders', fn () => Response::text('list'));
+        Route::post('/orders', fn () => Response::text('created'));
+        Route::delete('/orders/{id}', fn () => Response::text('deleted'));
+
+        $response = Route::dispatch(self::request('PUT', '/orders'));
+
+        self::assertSame(405, $response->status());
+        self::assertSame('GET, HEAD, POST', $response->header('Allow'));
+        self::assertSame('Method Not Allowed', $response->content());
+    }
+
+    public function testAllowNamesEachMethodOnceWhenSeveralRoutesShareIt(): void
+    {
+        Route::get('/orders/{id:int}', fn () => Response::text('by id'));
+        Route::get('/orders/{reference}', fn () => Response::text('by reference'));
+
+        $response = Route::dispatch(self::request('PATCH', '/orders/42'));
+
+        self::assertSame('GET, HEAD', $response->header('Allow'));
+    }
+
+    public function testHeadIsAnsweredByTheGetRouteWithoutItsBody(): void
+    {
+        Route::get('/hello', fn () => Response::text('world')->withHeader('X-Greeting', 'yes'));
+
+        $head = Route::dispatch(self::request('HEAD', '/hello'));
+        $get = Route::dispatch(self::request('GET', '/hello'));
+
+        self::assertSame(200, $head->status());
+        self::assertSame($get->header('Content-Type'), $head->header('Content-Type'));
+        self::assertSame('yes', $head->header('X-Greeting'));
+        self::assertSame('', $head->content());
+        self::assertSame('world', $get->content());
+    }
+
+    public function testHeadRunsTheGetRoutesMiddleware(): void
+    {
+        Route::get('/private', fn () => Response::text('secret'))
+            ->middleware(fn (Request $request, callable $next) => Response::text('Unauthorized', 401));
+
+        $response = Route::dispatch(self::request('HEAD', '/private'));
+
+        self::assertSame(401, $response->status());
+        self::assertSame('', $response->content());
+    }
+
+    public function testControllerAnsweringHeadSeesTheTrueMethod(): void
+    {
+        $seen = null;
+        Route::get('/method', function (Request $request) use (&$seen) {
+            $seen = $request->method();
+
+            return Response::text('ok');
+        });
+
+        Route::dispatch(self::request('HEAD', '/method'));
+
+        self::assertSame('HEAD', $seen);
+    }
+
+    public function testHeadIsNeverAnsweredByARouteForAnotherMethod(): void
+    {
+        Route::post('/orders', fn () => Response::text('created'));
+
+        $response = Route::dispatch(self::request('HEAD', '/orders'));
+
+        self::assertSame(405, $response->status());
+        self::assertSame('POST', $response->header('Allow'));
+        self::assertSame('', $response->content());
+    }
+
+    public function testHeadToAnUnmatchedPathIsANotFoundWithoutABody(): void
+    {
+        $response = Route::dispatch(self::request('HEAD', '/no-such-route'));
+
+        self::assertSame(404, $response->status());
+        self::assertSame('', $response->content());
+    }
+
+    public function testHeadToAnUnmatchedPathReachesTheFallbackWithoutItsBody(): void
+    {
+        Route::fallback(fn () => Response::htm('<h1>Lost</h1>', 404));
+
+        $response = Route::dispatch(self::request('HEAD', '/anything'));
+
+        self::assertSame(404, $response->status());
+        self::assertSame('text/html; charset=utf-8', $response->header('Content-Type'));
+        self::assertSame('', $response->content());
+    }
+
     public function testFallbackHandlesUnmatchedRoutes(): void
     {
         Route::fallback(fn (Request $request) => Response::text('fallback:' . $request->path(), 404));

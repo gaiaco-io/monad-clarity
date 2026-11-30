@@ -116,6 +116,18 @@ final class Response
     }
 
     /**
+     * The same status and headers with no content: what a HEAD request is owed (RFC 9110
+     * §9.3.2). A stream() callback is dropped unrun, so a HEAD never pays for the work a GET
+     * would. A Content-Length already set, as download() sets it, is kept, because it still
+     * states what the GET would send. None is added, because a server that compresses the GET
+     * would make an invented one false.
+     */
+    public function withoutBody(): self
+    {
+        return new self($this->status, $this->headers, '');
+    }
+
+    /**
      * The response body. For a stream() response this is always '' — content is produced
      * by the stream callback at send() time, not held in memory beforehand.
      */
