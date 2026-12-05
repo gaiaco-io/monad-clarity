@@ -98,8 +98,9 @@ return Response::redirect($url);   // Stripe's page; the payer comes back to ret
 What Stripe's documentation established (read 2026-12-06):
 
 - `POST /v1/billing_portal/sessions` marks no parameter as required. Without `configuration` it
-  uses the account's default portal configuration, which must be set up in the Dashboard,
-  separately for test and live mode.
+  uses the account's default portal configuration. Stripe's setup guide says to choose the
+  portal's features in the Dashboard first, separately for test and live mode. What a session
+  request returns when that was never done is not documented (L5).
 - `flow_data[type]=payment_method_update` takes no further fields. "The payment method will be
   set as the customer.invoice_settings.default_payment_method." No flow takes a subscription id
   for a card update.
@@ -207,6 +208,10 @@ card a renewal charges after a portal update (L1–L3). Exactly one of two branc
     did before. If the payer abandons the portal, nothing they pay has changed. Each checkout in
     `subscription` mode without a `customer` creates a new customer, so the refusal case should
     arise only for customers edited outside Clarity. L1 confirms that.
+
+    The cost: a method whose name reads like a getter writes to the customer and the
+    subscription, though no amount charged changes. The docblock and the CHANGELOG say so
+    plainly.
   - **B2 — A second public method the application calls afterwards.** It would be named
     `adoptCustomerPaymentMethod(string $subscriptionReference): SubscriptionSnapshot` and called
     when the payer lands on `$returnUrl`, to copy the customer's new default onto the
@@ -229,7 +234,11 @@ Task 5 re-confirms L1–L4 against the built adapter.
 - **L1.** After a subscription created by this adapter's `createCheckout()` is completed with
   card A, what are `subscription.default_payment_method`,
   `payment_settings.save_default_payment_method` and the customer's
-  `invoice_settings.default_payment_method`? Is the customer new for each checkout?
+  `invoice_settings.default_payment_method`? Is the customer new for each checkout? Record this
+  **twice**: once for a paid checkout and once for a trial checkout, which collects the card
+  without charging it and may store it differently. L2 and L3 are recorded for both as well.
+  If the two land on different D8 branches, branch B applies, and Task 3's tests gain a case for
+  each creation path.
 - **L2.** After a portal session with `flow_data[type]=payment_method_update` replaces card A
   with card B, which of those three fields changed? Does the portal offer to remove a
   subscription-level override, and if so, how?
@@ -278,19 +287,36 @@ Run every command from the worktree, after running `composer install` there. A s
 
 ### Task 0: Pre-decision spike in Stripe test mode (L1–L8)
 
-Use the Stripe CLI and a scratch script **outside the repository**, with keys taken from the
-environment. No credential is committed. Create the subscription through the adapter's own
-`createCheckout()` from a local `create-project` of the skeleton, not through a hand-written
-request, because the question is what *this adapter's* subscriptions hold.
+This needs Marshal's Stripe test-mode account. Use the Stripe CLI and a scratch script
+**outside the repository**, with keys taken from the environment, and assert the key is a test key
+before any call. No credential is committed. Complete sessions through
+`/v1/payment_pages/{cs}/confirm` with a PaymentMethod carrying `billing_details[name]`, as
+1.11.0's spike did (`GapAnalysis_BuildPlan_1.11.0.md` §3.1), so no browser is needed. Delete
+every test clock afterwards.
+
+**Two kinds of subscription, because a test clock cannot be reached through `createCheckout()`.**
+A clock customer must be created on the clock and passed to the session as `customer`, and
+`createCheckout()` sends no `customer`. So:
+
+- **Off-clock (L1, L2):** the subscription is created by the adapter's own `createCheckout()`,
+  because the question is what *this adapter's* subscriptions hold.
+- **On-clock (L3, L4):** create a customer with `test_clock`, then a session with exactly the
+  form `createCheckout()` sent, plus `customer`. Before relying on it, check that its three L1
+  fields match the off-clock subscription's. If they do not, the clock run does not represent
+  the adapter: record that, and stop for Marshal.
 
 - [ ] **Step 1:** Save a default portal configuration in test mode with payment-method updates
-  enabled. Complete a checkout with `4242 4242 4242 4242`. Record L1.
-- [ ] **Step 2:** Create a portal session as §1's table describes, and replace the card with
-  `5555 5555 5555 4444`. Record L2.
-- [ ] **Step 3:** Advance a test clock past the period end. Record which card the renewal
-  charged (L3).
-- [ ] **Step 4:** Repeat on a subscription whose card starts declining
-  (`4000 0000 0000 0341`). Record L4.
+  enabled. Complete one paid and one trial checkout through `createCheckout()` with
+  `4242 4242 4242 4242`. Record L1 for each.
+- [ ] **Step 2:** Open a portal session on each as §1's table describes, and replace the card
+  with `5555 5555 5555 4444` in a browser. Record L2.
+- [ ] **Step 3:** Build the on-clock pair, paid and trial, and repeat Step 2 on each. Advance the
+  clock past the period end. Record which card each renewal charged (L3).
+- [ ] **Step 4:** On the clock, complete a trial checkout with `4000 0000 0000 0341`, which
+  attaches but declines when charged. The trial defers the first charge, so the checkout
+  succeeds. Advance past the trial end so the first charge fails and the subscription goes
+  `past_due`. Then add `4242 4242 4242 4242` in the portal, and record what happens to the open
+  invoice, and when (L4).
 - [ ] **Step 5:** Record L5 on a second test account with no saved configuration, then L6, L7
   and L8.
 - [ ] **Step 6:** Write the answers into §3.1, one line of evidence each, and mark D8 as branch
@@ -410,9 +436,10 @@ Skip this task when §3.1 records branch A. If Marshal chose B2, this task build
 surface. Inside `paymentMethodUpdateUrl()`, between reading the subscription and creating the
 session, it calls a new
 `private function moveSubscriptionCardToCustomer(array $subscription, string $customer, int $timeoutSeconds): void`.
-That method reads pm_S with `referenceOf($subscription['default_payment_method'] ?? null)`.
-Only when pm_S is set does it `GET /customers/{cus_}` and read pm_C with
-`referenceOf($customer['invoice_settings']['default_payment_method'] ?? null)`.
+`$customer` is the `cus_` id. The method reads pm_S with
+`referenceOf($subscription['default_payment_method'] ?? null)`. Only when pm_S is set does it
+`GET /customers/{cus_}` into `$customerObject` and read pm_C with
+`referenceOf($customerObject['invoice_settings']['default_payment_method'] ?? null)`.
 
 - [ ] **Step 1: Write the failing tests:**
   - `testPaymentMethodUpdateUrlLeavesASubscriptionWithoutAnOverrideAlone`:
