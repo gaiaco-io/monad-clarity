@@ -153,7 +153,8 @@ Never modified by application developers.
             │   │   │   ├── SubscriptionItem.php
             │   │   │   ├── SubscriptionLedger.php
             │   │   │   ├── SubscriptionSnapshot.php
-            │   │   │   └── SubscriptionStatus.php
+            │   │   │   ├── SubscriptionStatus.php
+            │   │   │   └── Subscriptions.php      <!-- interface both subscription adapters implement; 1.15.0 -->
             │   │   ├── CheckoutAdapters
             │   │   │   ├── PaddleCheckout.php
             │   │   │   ├── PaddleSubscription.php   <!-- recurring billing; 1.4.0 -->
