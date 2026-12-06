@@ -1,9 +1,12 @@
-# Monad Clarity 1.14.0 — Stripe Billing Portal Card Update: Gap Analysis & Sequenced Build Plan
+# Monad Clarity 1.16.0 — Stripe Billing Portal Card Update: Gap Analysis & Sequenced Build Plan
 
-**Status:** DRAFT 2026-12-06, awaiting Marshal's decisions in §2. Nothing is built. Task 0's
+**Status:** DRAFT 2026-12-06, awaiting Marshal's decisions in §2. Written against 1.13.0 and
+revised the same day for 1.15.0. 1.14.0 (`Schema\TextSize`) changes nothing here. 1.15.0's closed
+`Checkout\Subscriptions` interface confirms where the method belongs, and its contract suite
+joins the acceptance gate. Nothing is built. Task 0's
 test-mode spike runs before the decisions are frozen, because one of them (D8) cannot be decided
 from Stripe's documentation. After Marshal decides, the decisions move, frozen, into
-`ReleaseNotes_1.14.0.md` (Task 1), and from then on that document is the specification. This one
+`ReleaseNotes_1.16.0.md` (Task 1), and from then on that document is the specification. This one
 stays as the build sequence and the acceptance gate, which is how `GapAnalysis_BuildPlan_1.11.0.md`
 is used.
 
@@ -24,16 +27,24 @@ portal opens.
 
 **Tech Stack:** PHP ≥ 8.2, PHPUnit, Stripe REST API (form-encoded), `Services\HttpClient`.
 
-**Spec:** `ReleaseNotes_1.14.0.md`, written in Task 1 from §2 below. It inherits
-`ReleaseNotes_1.11.0.md` (the adapter, its pinned API version, `assertSubscriptionReference()`)
-and `ReleaseNotes_1.12.0.md` §2.4 (which Stripe calls are keyed).
+**Spec:** `ReleaseNotes_1.16.0.md`, written in Task 1 from §2 below. It inherits
+`ReleaseNotes_1.11.0.md` (the adapter, its pinned API version, `assertSubscriptionReference()`),
+`ReleaseNotes_1.12.0.md` §2.4 (which Stripe calls are keyed) and `ReleaseNotes_1.15.0.md` §2.6
+(the closed interface).
 
-**Version:** 1.14.0 (semver minor), because every change is additive. If another release lands
-first, renumber.
+**Version:** 1.16.0 (semver minor), because every change is additive. 1.14.0 and 1.15.0 shipped
+other work. If another release lands first, renumber.
 
 ## Global Constraints
 
-- PHP floor `>=8.2`. `StripeSubscription` stays `final class StripeSubscription extends Checkout`.
+- PHP floor `>=8.2`. `StripeSubscription` stays
+  `final class StripeSubscription extends Checkout implements Subscriptions`.
+- **`Checkout\Subscriptions` is closed** (`ReleaseNotes_1.15.0.md` §2.6). The new method is a
+  public method on `StripeSubscription` only, because no other adapter has it. It is never added
+  to the interface, and no one-adapter interface is created for it: `CLAUDE.md` declares an
+  opt-in interface only once two adapters share a capability. Its first parameter is named
+  `$subscriptionReference`, as every interface method's is, so a later shared interface can
+  adopt it unchanged.
 - **No fifth abstract method on `Services\Checkout`** (`ReleaseNotes_1.3.0.md` §2.4). A portal is
   a capability only some gateways have, so it is a public method on the adapter that has it.
 - No change to any `final readonly` value object's constructor or properties, including
@@ -50,8 +61,8 @@ first, renumber.
   to store or log the URL.
 - Exception messages are product surface. Each refusal names the argument, the reason, and what to
   pass instead, in the voice of the existing adapter.
-- `StripeCheckoutTest.php` and every existing test in `StripeSubscriptionTest.php` pass
-  unmodified.
+- `StripeCheckoutTest.php`, every existing test in `StripeSubscriptionTest.php`,
+  `SubscriptionsTest.php` and the `CheckoutAdapters/Contract/` suite all pass unmodified.
 
 ## Review Focus
 
@@ -224,7 +235,13 @@ card a renewal charges after a portal update (L1–L3). Exactly one of two branc
 `PaddleSubscription` gains nothing in this release. Paddle publishes its own update link on the
 subscription entity (`management_urls.update_payment_method`). A matching method there would be a
 separate, additive release with its own live gate. It is listed in §3 of the release notes as not
-in 1.14.0.
+in 1.16.0.
+
+If that release comes, it gives `PaddleSubscription` a method with the same name, parameter
+names and return type. Only then, with two adapters sharing the capability, can it be declared on
+a **new** opt-in interface beside `Subscriptions`, never added to it (1.15.0 §2.6). That is a
+reason to settle D1 and D3 with Paddle in mind: Paddle's link is read off the subscription, so a
+`sub_` argument and a URL string fit both gateways.
 
 ## 3. Live-gate questions
 
@@ -268,7 +285,7 @@ File map:
 
 | File | Responsibility |
 | --- | --- |
-| `resources/docs/ReleaseNotes_1.14.0.md` (create) | The frozen specification |
+| `resources/docs/ReleaseNotes_1.16.0.md` (create) | The frozen specification |
 | `src/Services/CheckoutAdapters/StripeSubscription.php` (modify) | `paymentMethodUpdateUrl()` and its private helpers |
 | `resources/tests/Services/CheckoutAdapters/StripeSubscriptionTest.php` (modify, append only) | Mocked tests in a new `// paymentMethodUpdateUrl` section |
 | `resources/docs/API_Contracts.md`, `CLAUDE.md`, `CHANGELOG.md` (modify) | Close-out |
@@ -322,29 +339,30 @@ A clock customer must be created on the clock and passed to the session as `cust
 - [ ] **Step 6:** Write the answers into §3.1, one line of evidence each, and mark D8 as branch
   A or B.
 
-### Task 1: Freeze the decisions into `ReleaseNotes_1.14.0.md`
+### Task 1: Freeze the decisions into `ReleaseNotes_1.16.0.md`
 
 Only after Marshal has decided §2.
 
-**Files:** Create `resources/docs/ReleaseNotes_1.14.0.md`. Modify `CHANGELOG.md` (`[Unreleased]`).
+**Files:** Create `resources/docs/ReleaseNotes_1.16.0.md`. Modify `CHANGELOG.md` (`[Unreleased]`).
 
 - [ ] **Step 1:** Write the notes in the shape of `ReleaseNotes_1.11.0.md`:
   - §1 What ships
   - §2 Resolved decisions (D1–D9 as Marshal chose them, each with its reasoning and Task 0's
     evidence)
-  - §3 Explicitly NOT in 1.14.0:
+  - §3 Explicitly NOT in 1.16.0:
     - the portal homepage (D2 B)
     - a configuration id (D5 B)
     - Paddle (D9)
     - paying an open invoice when the card changes (L4)
     - `StripeConnectExpress`
+    - a method on `Checkout\Subscriptions`, or any new interface (D9)
     - §9.5 and §9.6.7
   - §4 Compatibility (minor; the Global Constraints list)
   - §5 Verification (filled by Task 5)
 
   Status: DRAFT.
 - [ ] **Step 2:** Add an `[Unreleased]` CHANGELOG line pointing at the notes.
-- [ ] **Step 3: Commit:** `Specify the Stripe billing portal card update for 1.14.0`
+- [ ] **Step 3: Commit:** `Specify the Stripe billing portal card update for 1.16.0`
 
 ### Task 2: `paymentMethodUpdateUrl()` (D1–D7)
 
@@ -420,9 +438,11 @@ Steps:
 - [ ] **Step 3:** Implement `paymentMethodUpdateUrl()` and `assertReturnUrl()` as specified
   above. Add the method to the class docblock's list of what the adapter does.
 - [ ] **Step 4:** Run the same command. Expected: all pass. Then run
-  `vendor/bin/phpunit resources/tests/Services/CheckoutAdapters/`. Expected: green, with
-  `StripeCheckoutTest.php` and the existing `StripeSubscriptionTest.php` tests unmodified
-  (`git diff --stat` shows only additions to the test file).
+  `vendor/bin/phpunit resources/tests/Services/CheckoutAdapters/ resources/tests/Services/Checkout/SubscriptionsTest.php`.
+  That covers the contract suite under `CheckoutAdapters/Contract/`. Expected: green, with
+  `StripeCheckoutTest.php`, the existing `StripeSubscriptionTest.php` tests, `SubscriptionsTest.php`
+  and the contract suite unmodified (`git diff --stat` shows only additions to
+  `StripeSubscriptionTest.php`).
 - [ ] **Step 5: Commit:** `Open Stripe's billing portal on the card-update flow`
 
 ### Task 3: Move a subscription's own card onto its customer (D8 B1, branch B only)
@@ -469,8 +489,10 @@ session, it calls a new
 
 - `resources/docs/API_Contracts.md`: under "Subscriptions — Stripe (1.11.0)", add
   `paymentMethodUpdateUrl()` with its signature, its local refusals, the bearer-credential rule,
-  and a controller example in the shape of §1.
-- `CLAUDE.md`: a `ReleaseNotes_1.14.0.md` entry in the source-of-truth list, naming its three
+  and a controller example in the shape of §1. Say it is not on `Checkout\Subscriptions`, so
+  code typed `Checkout&Subscriptions` must hold a `StripeSubscription` to call it. "Subscriptions
+  — the shared interface (1.15.0)" is not edited.
+- `CLAUDE.md`: a `ReleaseNotes_1.16.0.md` entry in the source-of-truth list, naming its three
   most load-bearing decisions: D2, D8 as decided, and the bearer-credential rule.
 - `CHANGELOG.md`: an `[Unreleased]` `### Added` entry in the existing voice. Add a "Worth knowing"
   list covering L4, L7, the Dashboard portal configuration a merchant must save in each mode,
@@ -492,21 +514,24 @@ Run as Task 0 was, outside the repository, but driving the **built** adapter.
   a portal update, the test-clock renewal charges the new card. Record one line of evidence for
   each.
 - [ ] **Step 2:** For any answer that contradicts the plan, write the failing mocked test first,
-  fix the code, and record the defect in `ReleaseNotes_1.14.0.md` §5.
+  fix the code, and record the defect in `ReleaseNotes_1.16.0.md` §5.
 - [ ] **Step 3:** Record §5, then run the `ReleasePolicy.md` checklist: CHANGELOG cut,
   `composer.json` branch alias, the suite, health on a fresh `create-project`, dist
-  export-ignore, tag plus GitHub Release, and website docs.
+  export-ignore, tag plus GitHub Release, and website docs. Under item 7 as reworded in 1.15.0,
+  the `monad-www` change is opened as a draft before the tag, carries a "Clarity 1.16.0+"
+  marker, and merges only after Packagist lists 1.16.0.
 
 ## 5. Acceptance gate
 
-1. D1–D9 decided by Marshal and frozen in `ReleaseNotes_1.14.0.md`, with D8's branch backed by
+1. D1–D9 decided by Marshal and frozen in `ReleaseNotes_1.16.0.md`, with D8's branch backed by
    Task 0's evidence.
 2. Full suite green on PHP 8.2 and 8.3, with every test named in Tasks 2 and 3 (when built)
    present.
-3. `StripeCheckoutTest.php` byte-unmodified. The diff to `StripeSubscriptionTest.php` is
-   additions only.
-4. `git diff v1.13.0 -- src/Services/Checkout.php src/Services/Checkout/
-   src/Services/CheckoutAdapters/SpeaksStripe.php` is empty.
+3. `StripeCheckoutTest.php`, `SubscriptionsTest.php` and `CheckoutAdapters/Contract/` are
+   byte-unmodified and green. The diff to `StripeSubscriptionTest.php` is additions only.
+4. `git diff v1.15.0 -- src/Services/Checkout.php src/Services/Checkout/
+   src/Services/CheckoutAdapters/SpeaksStripe.php` is empty. That includes
+   `Checkout/Subscriptions.php`, which gains no method.
 5. L3 shows the renewal charging the card the payer chose in the portal, against the built
    adapter.
 6. CHANGELOG, `API_Contracts.md` and `CLAUDE.md` updated, and nothing stray in `src/`.
