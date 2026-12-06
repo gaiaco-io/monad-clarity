@@ -6,6 +6,11 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-06
+
+A mail test no longer fails at random in CI. Nothing in `src/` changes, so an application gets
+the same code as 1.16.0.
+
 ### Tests
 - **`AmazonSesTest::testTheRawDocumentNeverCarriesABccHeader` no longer fails at random.** It
   checked that the raw document's headers never contain the letters `bcc`. The Message-ID and the
