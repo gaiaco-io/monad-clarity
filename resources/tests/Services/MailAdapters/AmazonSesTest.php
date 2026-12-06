@@ -146,7 +146,9 @@ final class AmazonSesTest extends TestCase
         $raw = $client->lastArguments['Content']['Raw']['Data'];
         $headerBlock = substr($raw, 0, (int) strpos($raw, "\r\n\r\n"));
 
-        self::assertStringNotContainsStringIgnoringCase('bcc', $headerBlock);
+        // A header line that starts with "Bcc:", in any case. The bare letters "bcc" can appear in
+        // the random Message-ID or MIME boundary, so searching for them failed about 1.5% of runs.
+        self::assertDoesNotMatchRegularExpression('/^bcc:/im', $headerBlock);
         self::assertStringNotContainsString('blind@example.com', $raw);
 
         // The envelope still names it — SES delivers from Destination, not from the document.
