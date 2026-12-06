@@ -3124,6 +3124,31 @@ final class StripeSubscriptionTest extends TestCase
         self::assertSame(1, $fake->requestCount());
     }
 
+    /**
+     * The body is Stripe's own, captured on 2026-12-06 against a sandbox whose default portal
+     * configuration had payment-method updates switched off.
+     */
+    public function testPaymentMethodUpdateUrlSurfacesStripesRefusalWhenCardUpdatesAreDisabled(): void
+    {
+        $fake = $this->portalFake(portal: self::jsonResponse(['error' => [
+            'message' => 'The PortalConfiguration\'s `payment_method_update` feature is disabled.',
+            'request_log_url' => 'https://dashboard.stripe.com/acct_1R0cFw4hIqQKIIGj/test/workbench/logs?object=req_gdDZSQ2MxmKK4z',
+            'type' => 'invalid_request_error',
+        ]], 400));
+
+        try {
+            $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', self::RETURN_URL);
+            self::fail('Stripe\'s refusal must surface as a CheckoutException.');
+        } catch (CheckoutException $e) {
+            self::assertSame(CheckoutException::class, $e::class);
+            self::assertStringContainsString('HTTP 400', $e->getMessage());
+            self::assertStringContainsString(
+                'The PortalConfiguration\'s `payment_method_update` feature is disabled.',
+                $e->getMessage()
+            );
+        }
+    }
+
     public function testPaymentMethodUpdateUrlRefusesAnAnswerWithoutAUrl(): void
     {
         $session = self::portalSession();

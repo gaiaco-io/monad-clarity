@@ -847,15 +847,27 @@ final class StripeSubscription extends Checkout implements Subscriptions
      * the signed-in user owns the subscription before calling, create a fresh link on every visit,
      * and never store or log one. Stripe calls the URL short-lived and publishes no lifetime.
      *
+     * **The new method is what the next renewal charges.** A subscription started through
+     * createCheckout() holds the checkout's card as its own default payment method, which
+     * outranks the customer's. Completing this flow clears that override and makes the payer's
+     * choice the customer's default, so renewals follow it. Both were established live, not read
+     * from documentation (ReleaseNotes_1.16.0.md §2.8).
+     *
      * The page is Stripe's Billing Portal opened directly on its payment-method flow, so the payer
-     * sees the card form and nothing else. It uses the account's default portal configuration,
-     * which the merchant saves in the Stripe Dashboard, separately for test and live mode; with no
-     * configuration, or with payment-method updates switched off in it, Stripe refuses and its
-     * reason surfaces as a CheckoutException. Creating a link moves no money, so it sends no
-     * idempotency key and is safe to retry: a retry makes a second link and nothing else.
+     * sees the payment-method form and nothing else. It uses the account's default portal
+     * configuration, set in the Stripe Dashboard separately for test and live mode. Where none had
+     * been saved, a Stripe sandbox created one on the first request rather than refusing; that one
+     * offers Link beside cards. With payment-method updates switched off in the configuration,
+     * Stripe refuses, and its reason surfaces as a CheckoutException. Creating a link moves no
+     * money, so it sends no idempotency key and is safe to retry: a retry makes a second link and
+     * nothing else.
      *
      * No status is refused here. A `past_due` subscription is the commonest reason to change a
      * card, and whether a cancelled customer may manage their cards is the application's call.
+     *
+     * **Changing the card does not pay an invoice that is already open.** A `past_due`
+     * subscription stays `past_due` until Stripe's next scheduled retry, which charges the new
+     * method and returns it to `active` (ReleaseNotes_1.16.0.md §2.9).
      *
      * This is not part of Checkout\Subscriptions, which is closed: code typed
      * `Checkout&Subscriptions` must hold a StripeSubscription to call it.
