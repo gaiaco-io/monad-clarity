@@ -6,6 +6,19 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-06
+
+A mail test no longer fails at random in CI. Nothing in `src/` changes, so an application gets
+the same code as 1.16.0.
+
+### Tests
+- **`AmazonSesTest::testTheRawDocumentNeverCarriesABccHeader` no longer fails at random.** It
+  checked that the raw document's headers never contain the letters `bcc`. The Message-ID and the
+  MIME boundary are random hex, and in about 1.5% of runs one of them contained `bcc`, so CI
+  failed with no `Bcc:` header present. The test now checks that no header line starts with
+  `Bcc:`, in any case, which also catches one on the first line. `MimeMessage` never emitted the
+  header, and no code changes.
+
 ### Documentation
 - **`ReleaseNotes_1.16.0.md` §5.3 now records the 1.16.0 checklist as complete.** The
   release commit could tick only what was done in this repository before the tag. This post-tag
