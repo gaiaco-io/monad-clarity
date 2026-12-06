@@ -25,6 +25,7 @@ use Monad\Clarity\Services\Checkout\ScheduledChangeAction;
 use Monad\Clarity\Services\Checkout\SubscriptionEffectiveFrom;
 use Monad\Clarity\Services\Checkout\SubscriptionEvent;
 use Monad\Clarity\Services\Checkout\SubscriptionItem;
+use Monad\Clarity\Services\Checkout\Subscriptions;
 use Monad\Clarity\Services\Checkout\SubscriptionSnapshot;
 use Monad\Clarity\Services\Checkout\SubscriptionStatus;
 use Monad\Clarity\Services\Checkout\TransactionSnapshot;
@@ -75,7 +76,7 @@ use Monad\Clarity\Services\HttpClient;
  * @package Monad\Clarity\Services\CheckoutAdapters
  * @author Marshal Yung <marshal.yung@gaiaco.io>
  */
-final class PaddleSubscription extends Checkout
+final class PaddleSubscription extends Checkout implements Subscriptions
 {
     use SpeaksPaddle;
 

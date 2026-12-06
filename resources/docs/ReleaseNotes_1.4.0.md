@@ -91,8 +91,11 @@ methods on the facade.
 That is the honest place for them. `Checkout` is the contract for what *every* gateway does;
 most of the reserved eight do not sell subscriptions at all, and an abstract `cancel()` they
 would each have to throw from is worse than no `cancel()`. An application that wants
-subscriptions types the adapter class, which is exactly what §9.4's one-class-per-flow shape
-implies.
+subscriptions types `Checkout&Checkout\Subscriptions`, the interface every subscription adapter
+implements. *Overridden in 1.15.0:* this sentence said an application types the adapter class,
+which held while `PaddleSubscription` was the only one. With `StripeSubscription` beside it, one
+type stands for either. The reasoning above is unchanged: a gateway without subscriptions does not
+implement the interface, so none has to throw from a `cancel()` it cannot offer.
 
 ### 2.3 A subscription is born from a transaction, so there are two identifiers
 

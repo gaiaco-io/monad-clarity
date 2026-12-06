@@ -355,14 +355,14 @@ already present, which is the upgrade path when a release adds one.
 `Monad\Clarity\Services\CheckoutAdapters\PaddleSubscription` — recurring billing, beside
 `PaddleCheckout` as §9.4 reserves `StripeConnectExpress` beside `StripeCheckout`. It implements
 the same four `Checkout` methods, strictly transaction-scoped (a subscription's money movements
-are transactions), and adds seven of its own — **no fifth abstract method on the facade**, which
+are transactions), and adds eight of its own — **no fifth abstract method on the facade**, which
 would be semver-major per `ReleaseNotes_1.3.0.md` §2.4:
 
 - `retrieveSubscription(string $subscriptionReference, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
 - `parseSubscriptionCallback(string $rawBody, array $headers): Checkout\SubscriptionEvent`
 - `subscriptionReferenceOf(Checkout\CallbackEvent|Checkout\TransactionSnapshot): ?string`
 - `cancel(string, Checkout\SubscriptionEffectiveFrom, int = 30): Checkout\SubscriptionSnapshot`
-- `pause(string, Checkout\SubscriptionEffectiveFrom, ?DateTimeInterface = null, Checkout\ResumeBilling = StartNewBillingPeriod, int = 30): Checkout\SubscriptionSnapshot`
+- `pause(string, Checkout\SubscriptionEffectiveFrom, ?DateTimeInterface = null, ?Checkout\ResumeBilling = null, int = 30): Checkout\SubscriptionSnapshot`
 - `resume(string, Checkout\SubscriptionEffectiveFrom, Checkout\ResumeBilling = StartNewBillingPeriod, int = 30): Checkout\SubscriptionSnapshot`
 - `changePlan(string, list<Checkout\SubscriptionItem>, Checkout\ProrationBillingMode, Checkout\PaymentFailureBehaviour = PreventChange, int = 30): Checkout\SubscriptionSnapshot`
 - `removeScheduledChange(string $subscriptionReference, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
@@ -502,6 +502,59 @@ if (str_starts_with($event->gatewayReference, 'cs_')) {
 $event = $adapter->parseSubscriptionCallback($rawBody, $headers); // customer.subscription.*
 $subscriptions->record($event);                                   // false when already applied
 ```
+
+### Subscriptions — the shared interface (1.15.0)
+
+`Monad\Clarity\Services\Checkout\Subscriptions` is an interface declaring the eight subscription
+methods above, with the signatures both adapters already had. `PaddleSubscription` and
+`StripeSubscription` implement it. Application code that should not depend on one gateway
+type-hints the intersection:
+
+```php
+use Monad\Clarity\Services\Checkout;
+use Monad\Clarity\Services\Checkout\Subscriptions;
+
+public function __construct(private Checkout&Subscriptions $billing) {}
+```
+
+This overrides one sentence of `ReleaseNotes_1.4.0.md` §2.2, amended in place to say so, which had
+an application type the adapter class when `PaddleSubscription` was the only one. Its reason for
+keeping these methods off
+`Checkout` still holds: a gateway without subscriptions does not implement the interface, so none
+has to throw from a `cancel()` it cannot offer.
+
+- `subscriptionReferenceOf(Checkout\CallbackEvent|Checkout\TransactionSnapshot $transaction): ?string`
+- `retrieveSubscription(string $subscriptionReference, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
+- `parseSubscriptionCallback(string $rawBody, array $headers): Checkout\SubscriptionEvent`
+- `cancel(string $subscriptionReference, Checkout\SubscriptionEffectiveFrom $effectiveFrom, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
+- `removeScheduledChange(string $subscriptionReference, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
+- `pause(string $subscriptionReference, Checkout\SubscriptionEffectiveFrom $effectiveFrom, ?DateTimeInterface $resumeAt = null, ?Checkout\ResumeBilling $onResume = null, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
+- `resume(string $subscriptionReference, Checkout\SubscriptionEffectiveFrom $effectiveFrom, Checkout\ResumeBilling $onResume = StartNewBillingPeriod, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
+- `changePlan(string $subscriptionReference, list<Checkout\SubscriptionItem> $items, Checkout\ProrationBillingMode $prorationBillingMode, Checkout\PaymentFailureBehaviour $onPaymentFailure = PreventChange, int $timeoutSeconds = 30): Checkout\SubscriptionSnapshot`
+
+The parameter names are part of the contract, because a caller may pass any argument by name.
+`StripeSubscription::changePlan()` keeps its trailing `?string $idempotencyKey`, which the
+interface does not declare: Paddle accepts no idempotency keys, so a call through the interface
+carries none, and an immediate-proration `changePlan()` is unsafe to retry blindly on either
+gateway.
+
+**One type does not mean one behaviour.** Each adapter refuses, before any request, an option
+its gateway cannot honour. The subset every adapter accepts today is:
+
+- `cancel()` with either `SubscriptionEffectiveFrom`;
+- `pause()` with `Immediately` only, and no `$resumeAt` or `$onResume`;
+- `resume()` with `Immediately` only, and either `ResumeBilling`;
+- `changePlan()` with `ProratedImmediately`, `ProratedNextBillingPeriod` or `DoNotBill`.
+
+Two more differences survive the shared type. A catalogue `SubscriptionItem` names a
+gateway-specific price id (`pri_…` or `price_…`). A null from `subscriptionReferenceOf()` means
+"not yet" on Paddle even after the transaction settles, but only "the session is still open" on
+Stripe.
+
+**The interface is closed.** Adding a method to it is semver-major, for the same reason as a fifth
+abstract method on `Checkout` (`ReleaseNotes_1.3.0.md` §2.4): an application's own adapter that
+implements it would stop compiling. A capability only some gateways have stays a public method on
+the adapter that has it.
 
 ## Middlewares\Csrf — `Monad\Clarity\Middlewares\Csrf`
 

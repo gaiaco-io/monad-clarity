@@ -27,6 +27,7 @@ use Monad\Clarity\Services\Checkout\ScheduledChangeAction;
 use Monad\Clarity\Services\Checkout\SubscriptionEffectiveFrom;
 use Monad\Clarity\Services\Checkout\SubscriptionEvent;
 use Monad\Clarity\Services\Checkout\SubscriptionItem;
+use Monad\Clarity\Services\Checkout\Subscriptions;
 use Monad\Clarity\Services\Checkout\SubscriptionSnapshot;
 use Monad\Clarity\Services\Checkout\SubscriptionStatus;
 use Monad\Clarity\Services\Checkout\TransactionSnapshot;
@@ -74,7 +75,7 @@ use Throwable;
  * @package Monad\Clarity\Services\CheckoutAdapters
  * @author Marshal Yung <marshal.yung@gaiaco.io>
  */
-final class StripeSubscription extends Checkout
+final class StripeSubscription extends Checkout implements Subscriptions
 {
     use SpeaksStripe;
 

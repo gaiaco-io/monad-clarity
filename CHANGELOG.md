@@ -6,7 +6,40 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Added
+- **`Services\Checkout\Subscriptions`**, an interface that `PaddleSubscription` and
+  `StripeSubscription` both implement. It declares the eight subscription methods the two
+  adapters already shared: `subscriptionReferenceOf()`, `retrieveSubscription()`,
+  `parseSubscriptionCallback()`, `cancel()`, `removeScheduledChange()`, `pause()`, `resume()` and
+  `changePlan()`. Until now, code that managed subscriptions had to name one adapter class. It can
+  now type-hint `Checkout&Subscriptions` and accept either. Neither adapter's signatures or
+  behaviour change, and `Checkout` gains no abstract method. A gateway without subscriptions does
+  not implement the interface, which keeps the reason `ReleaseNotes_1.4.0.md` §2.2 gave for
+  leaving these methods off `Checkout`.
+
+Worth knowing:
+- **The same type does not mean the same behaviour.** Each adapter still refuses an option its
+  gateway cannot honour, before any request is sent. Code that stays inside the subset both accept
+  runs unchanged on either gateway; `API_Contracts.md` lists that subset.
+- **`changePlan()` through the interface takes no idempotency key**, because Paddle accepts none.
+  `StripeSubscription::changePlan()` still takes `$idempotencyKey` when called on the adapter
+  itself.
+- **The interface is closed.** Adding a method to it later is semver-major, as a fifth abstract
+  method on `Checkout` would be, because an application's own implementation would stop
+  compiling.
+- `API_Contracts.md` documented `PaddleSubscription::pause()`'s `$onResume` as defaulting to
+  `StartNewBillingPeriod`. The code has always declared `?ResumeBilling $onResume = null`, which is
+  now what the document says. The same section also said the adapter adds seven methods of its
+  own, above a list of eight; it now says eight.
+
 ### Documentation
+- **`ReleaseNotes_1.4.0.md` §2.2 is amended in place.** It said an application that wants
+  subscriptions types the adapter class, which held while `PaddleSubscription` was the only one.
+  It now says `Checkout&Checkout\Subscriptions`, and marks the change *Overridden in 1.15.0*, as
+  `ReleaseNotes_1.11.0.md` marks its own superseded step. The section's reasoning for keeping
+  subscription methods off `Checkout` is unchanged.
+- **`CLAUDE.md` gains a hard rule that `Checkout\Subscriptions` is closed**, beside the rule that
+  `Checkout` takes no fifth abstract method.
 - **`ReleasePolicy.md` item 7 now says the `monad-www` docs change merges after the tag, not
   before it.** It is still written before the tag, as a draft PR. It merges once Packagist lists
   the release and `monad-www` has updated to it. The old wording could not be met: a page marks
