@@ -241,22 +241,30 @@ No existing test changed: the diff to `StripeSubscriptionTest.php` is additions 
 
 ### 5.3 The release checklist
 
-`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticks what was done in
-this repository before the tag. The rest is ticked by a post-tag record.
+`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticked what was done in
+this repository before the tag. Items 4 and 6 were ticked by this post-tag record. Item 7 is
+ticked once its page is live, and item 9 once the skeleton's line has merged.
 
 - [x] 1. `CHANGELOG.md` has its `[1.16.0]` section.
 - [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, and the branch
   alias is now `1.16.x-dev`.
 - [x] 3. Full PHPUnit suite green: 1579 tests.
-- [ ] 4. `mitosis health` against a fresh `create-project` resolving 1.16.0 from Packagist.
+- [x] 4. `mitosis health` against a fresh `create-project` resolving 1.16.0 from Packagist.
+  `composer show` reported `v1.16.0` at `62f3722`, and `paymentMethodUpdateUrl()` was present in
+  the installed dist, with `resources/` and `CLAUDE.md` absent. On MySQL 8.4.13, `setup` created
+  both tables, and after `migrate` every check passed and the exit code was 0.
 - [x] 5. `.gitattributes` `export-ignore` list current. No file is added under `src/`, and the new
   tests and documents sit under `resources/`, which is excluded.
-- [ ] 6. Tag pushed, and Packagist confirmed.
+- [x] 6. Tag pushed, and Packagist confirmed. Annotated tag `v1.16.0` is on `62f3722`, the
+  squash merge of #57. Packagist lists `v1.16.0` at that commit, and the GitHub Release is Latest.
+  Its `release` webhook reached `monad.gaiaco.io`, whose changelog shows 1.16.0 as a minor
+  release.
 - [ ] 7. Website documentation. The method is user-facing, so `monad-www` #53 adds a "Let a payer
   change their card" section to `/docs/services/checkout`, marked "Clarity 1.16.0+". It was opened
-  as a draft before the tag, and merges after Packagist lists 1.16.0.
+  as a draft before the tag, moved to 1.16.0 once Packagist listed it, and merged. It is ticked
+  once the deploy puts the page live.
 - [x] 8. Skeleton mirrors. `RepoMap.md` and `CrossRepoContracts.md` are byte-unchanged since
   `v1.15.0`, whose copies the skeleton already matches (`ReleaseNotes_1.15.0.md` §5.3, item 8),
   so neither drifts.
 - [ ] 9. README Status line: this repository's is `1.16.0`. The skeleton's "resolves to" line
-  follows the tag.
+  says `1.16.0` in `monad-skeleton` #31, which is ticked here once it merges.
