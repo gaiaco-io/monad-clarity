@@ -151,7 +151,7 @@ final class SchemaTest extends TestCase
 
     /**
      * Only MySQL caps TEXT (65,535 bytes), so only MySQL's output changes with the size.
-     * PostgreSQL and SQLite TEXT already hold any length.
+     * PostgreSQL and SQLite have one TEXT type, holding up to about 1 GB.
      */
     public function testTextSizeCompilesPerDialect(): void
     {

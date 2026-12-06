@@ -48,14 +48,16 @@ compiler.
 ### 2.1 A named size, not a byte length
 
 The alternative was `text($name, length: 16_777_215)`, mirroring `binary(?int $length)`, with
-MySQL picking the smallest type that holds it. It was declined: PostgreSQL and SQLite `TEXT` has
-no cap, so a length would read as a limit two of the three dialects never enforce. A named size
-says what it does: it chooses MySQL's column type, and nothing else. Marshal chose this shape.
+MySQL picking the smallest type that holds it. It was declined: PostgreSQL and SQLite have one
+`TEXT` type, holding values up to about 1 GB, so a length would suggest a limit those two
+dialects don't apply. A named size says what it does: it chooses MySQL's column type, and
+nothing else. Marshal chose this shape.
 
 ### 2.2 Only MySQL's output changes
 
-PostgreSQL and SQLite compile every size to `TEXT`, because their `TEXT` already holds any
-length. Emitting anything else there would add a type for no effect.
+PostgreSQL and SQLite compile every size to `TEXT`. Each has a single `TEXT` type, with no
+64 KB tier to step past, and it holds values up to about 1 GB. That is below `LONGTEXT`'s 4 GB,
+but no larger type exists on either dialect to choose instead.
 
 ### 2.3 The default changes nothing
 
@@ -109,8 +111,10 @@ the release branch was run against a real MySQL server: 8.4.13, started empty, w
 | Insert and read back 75,000 bytes in `notes` and `archive` | Both exact |
 | Insert the same 75,000 bytes into `plain` | Refused: `1406 Data too long for column 'plain'` |
 
-The last row is the limit 1.14.0 exists to lift. Under a non-strict `sql_mode`, MySQL would have
-truncated the value to 65,535 bytes with only a warning.
+The last row is the limit 1.14.0 exists to lift. On the same server with `sql_mode` set to `''`,
+MySQL accepted the same insert and stored 65,535 bytes: the value was cut off without an error.
+
+PostgreSQL was not run: its output is checked as compiled DDL only. SQLite is run by the suite.
 
 ### 5.2 Tests
 
@@ -124,8 +128,8 @@ truncated the value to 65,535 bytes with only a warning.
 ### 5.3 The release checklist
 
 `ReleasePolicy.md`'s Packagist publication checklist. The release commit ticks what was done
-before the tag. Item 7 is ticked once the `monad-www` docs PR merges, and items 4, 6, 8 and 9
-by a post-tag record.
+before the tag. Item 7 is ticked on this branch once `monad-www` #30 merges, before this branch
+merges and the tag is pushed. Items 4, 6, 8 and 9 are ticked by a post-tag record.
 
 - [x] 1. `CHANGELOG.md` has its `[1.14.0]` section.
 - [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, and the branch
@@ -135,8 +139,9 @@ by a post-tag record.
 - [x] 5. `.gitattributes` `export-ignore` list current. The one new file,
   `src/Services/Schema/TextSize.php`, belongs in the dist.
 - [ ] 6. Tag pushed, and Packagist confirmed.
-- [ ] 7. Website documentation. `/docs/services/schema` lists every Blueprint column type, so its
-  `text()` line gains `size` and the `TextSize` cases, in a `monad-www` PR merged before the tag.
+- [ ] 7. Website documentation. `/docs/services/schema` lists every Blueprint column type, so
+  `monad-www` #30 adds `size` to its `text()` line and a "Text size" section. To merge before
+  the tag.
 - [ ] 8. Skeleton mirrors. `RepoMap.md` gained `TextSize.php`; the skeleton's copy needs the same
   line. `CrossRepoContracts.md` is unchanged.
 - [ ] 9. README Status line: this repository's is `1.14.0`; the skeleton's "resolves to" line is

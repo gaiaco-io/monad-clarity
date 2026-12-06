@@ -195,8 +195,8 @@ canonical for every document below — where the skeleton repo carries a mirror,
 - `ReleaseNotes_1.14.0.md` — WHAT ships in 1.14.0 (`Blueprint::text()`'s `size` argument and
   `Schema\TextSize`), and the decisions behind it. FROZEN. Read before touching Schema's column
   types. The three most load-bearing:
-  - **A named size, not a byte length**, because PostgreSQL and SQLite `TEXT` has no cap and a
-    length would read as a limit they never enforce (§2.1).
+  - **A named size, not a byte length**, because PostgreSQL and SQLite have one `TEXT` type
+    with no 64 KB tier, and a length would suggest a limit they don't apply (§2.1).
   - **A `text()` without a size emits exactly `TEXT`**, on every dialect, as before (§2.3).
   - **There is still no change-column.** SQLite can't change a type in place, so a column is
     widened by dropping it, adding it again at the new size, and refilling it (§2.4).
