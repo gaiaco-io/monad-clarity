@@ -281,7 +281,8 @@ abstract class Schema
             'uuid' => 'CHAR(36)',
             'string' => 'VARCHAR(' . $column['length'] . ')',
             'text' => 'TEXT',
-            // Only MySQL caps TEXT (65,535 bytes); elsewhere TEXT already holds any length.
+            // Only MySQL has a 65,535-byte TEXT; PostgreSQL's and SQLite's single TEXT type
+            // holds values up to about 1 GB, so the size changes nothing there.
             'mediumText' => $dialect === 'mysql' ? 'MEDIUMTEXT' : 'TEXT',
             'longText' => $dialect === 'mysql' ? 'LONGTEXT' : 'TEXT',
             'integer' => $dialect === 'pgsql' ? 'INTEGER' : 'INT',

@@ -7,10 +7,10 @@ namespace Monad\Clarity\Services\Schema;
 /**
  * How much a `Blueprint::text()` column must hold.
  *
- * Only MySQL caps `TEXT`, at 65,535 bytes, and fails or truncates a longer value depending on
- * `sql_mode`. PostgreSQL and SQLite `TEXT` already hold any length, so they compile every case
- * to `TEXT`. A named size rather than a byte length, because a length would read as a limit
- * that two of the three dialects never enforce.
+ * Only MySQL limits `TEXT` to 65,535 bytes, and refuses or truncates a longer value depending on
+ * `sql_mode`. PostgreSQL and SQLite have a single `TEXT` type that holds values up to about
+ * 1 GB, so they compile every case to `TEXT`. A named size rather than a byte length, because
+ * a length would suggest a limit that PostgreSQL and SQLite don't apply.
  *
  * @package Monad\Clarity\Services\Schema
  * @author Marshal Yung <marshal.yung@gaiaco.io>

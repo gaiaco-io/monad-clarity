@@ -128,7 +128,7 @@ it runs.
 `Blueprint::text(string $name, bool $nullable = false, TextSize $size = TextSize::Default)`
 (1.14.0). `Schema\TextSize` is `Default`, `Medium` or `Long`: on MySQL, `TEXT` (65,535 bytes),
 `MEDIUMTEXT` (16 MB) or `LONGTEXT` (4 GB); on PostgreSQL and SQLite, `TEXT` for every case,
-since their `TEXT` has no cap. Omitting `$size` emits `TEXT`, as before 1.14.0.
+since each has one `TEXT` type, holding up to about 1 GB. Omitting `$size` emits `TEXT`, as before 1.14.0.
 
 ## Services\Migration — `Monad\Clarity\Services\Migration`
 
