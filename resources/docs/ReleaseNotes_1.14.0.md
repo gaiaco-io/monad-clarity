@@ -139,9 +139,9 @@ merges and the tag is pushed. Items 4, 6, 8 and 9 are ticked by a post-tag recor
 - [x] 5. `.gitattributes` `export-ignore` list current. The one new file,
   `src/Services/Schema/TextSize.php`, belongs in the dist.
 - [ ] 6. Tag pushed, and Packagist confirmed.
-- [ ] 7. Website documentation. `/docs/services/schema` lists every Blueprint column type, so
-  `monad-www` #30 adds `size` to its `text()` line and a "Text size" section. To merge before
-  the tag.
+- [x] 7. Website documentation. `/docs/services/schema` lists every Blueprint column type, so
+  `monad-www` #30 adds `size` to its `text()` line and a "Text size" section. Merged before the
+  tag.
 - [ ] 8. Skeleton mirrors. `RepoMap.md` gained `TextSize.php`; the skeleton's copy needs the same
   line. `CrossRepoContracts.md` is unchanged.
 - [ ] 9. README Status line: this repository's is `1.14.0`; the skeleton's "resolves to" line is
