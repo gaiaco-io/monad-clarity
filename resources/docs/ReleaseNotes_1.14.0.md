@@ -127,22 +127,29 @@ PostgreSQL was not run: its output is checked as compiled DDL only. SQLite is ru
 
 ### 5.3 The release checklist
 
-`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticks what was done
-before the tag. Item 7 is ticked on this branch once `monad-www` #30 merges, before this branch
-merges and the tag is pushed. Items 4, 6, 8 and 9 are ticked by a post-tag record.
+`ReleasePolicy.md`'s Packagist publication checklist, complete. The release commit ticked what
+was done in this repository before the tag, and item 7 once `monad-www` #30 merged. Items 4, 6,
+8 and 9 were ticked by this post-tag record.
 
 - [x] 1. `CHANGELOG.md` has its `[1.14.0]` section.
 - [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, and the branch
   alias is now `1.14.x-dev`.
 - [x] 3. Full PHPUnit suite green: 1490 tests.
-- [ ] 4. `mitosis health` against a fresh `create-project` resolving 1.14.0 from Packagist.
+- [x] 4. `mitosis health` against a fresh `create-project` resolving 1.14.0 from Packagist.
+  `composer show` reported `v1.14.0` at `1095841`, and `Schema/TextSize.php` was present in the
+  installed dist, with `resources/` and `CLAUDE.md` absent. After `migrate` on MySQL 8.4.13,
+  every check passed and the exit code was 0.
 - [x] 5. `.gitattributes` `export-ignore` list current. The one new file,
   `src/Services/Schema/TextSize.php`, belongs in the dist.
-- [ ] 6. Tag pushed, and Packagist confirmed.
+- [x] 6. Tag pushed, and Packagist confirmed. Annotated tag `v1.14.0` is on `1095841`, the merge
+  of #46. Packagist lists `v1.14.0` at that commit, and the GitHub Release is Latest. Its
+  `release` webhook reached `monad.gaiaco.io`, whose changelog shows 1.14.0 as a minor release.
 - [x] 7. Website documentation. `/docs/services/schema` lists every Blueprint column type, so
   `monad-www` #30 adds `size` to its `text()` line and a "Text size" section. Merged before the
   tag.
-- [ ] 8. Skeleton mirrors. `RepoMap.md` gained `TextSize.php`; the skeleton's copy needs the same
-  line. `CrossRepoContracts.md` is unchanged.
-- [ ] 9. README Status line: this repository's is `1.14.0`; the skeleton's "resolves to" line is
-  still to be bumped.
+- [x] 8. Skeleton mirrors. `RepoMap.md` drifted, because it gained `TextSize.php`. It was synced
+  in `monad-skeleton` #28 and is now byte-identical to the `v1.14.0` copy.
+  `CrossRepoContracts.md` was byte-identical throughout.
+- [x] 9. README Status line: this repository's is `1.14.0`, and the skeleton's "resolves to"
+  line says `1.14.0` (`monad-skeleton` #28). 1.13.0's line was never bumped there, so #28
+  covers both releases.
