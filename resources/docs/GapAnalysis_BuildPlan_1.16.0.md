@@ -276,7 +276,7 @@ Task 5 re-confirms L1–L4 against the built adapter.
 
 ### 3.1 What Task 0 established
 
-Run on 2026-12-06 in a Stripe sandbox (`acct_1R0cFw4hIqQKIIGj`, country MY), every request pinned
+Run on 2026-12-06 in a Stripe sandbox (country MY), every request pinned
 to `2026-09-30.endive`. The re-authorised Stripe CLI holds an OAuth session and no API key, so the
 **unmodified adapter** was driven through a scratch transport that sends each request it builds
 through the CLI, with the adapter's own path, form, `Stripe-Version` and `Idempotency-Key`. Task 2

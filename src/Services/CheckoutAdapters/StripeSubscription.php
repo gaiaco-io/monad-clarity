@@ -850,8 +850,9 @@ final class StripeSubscription extends Checkout implements Subscriptions
      * **The new method is what the next renewal charges.** A subscription started through
      * createCheckout() holds the checkout's card as its own default payment method, which
      * outranks the customer's. Completing this flow clears that override and makes the payer's
-     * choice the customer's default, so renewals follow it. Both were established live, not read
-     * from documentation (ReleaseNotes_1.16.0.md §2.8).
+     * choice the customer's default, so renewals follow it. That was established live on an
+     * `active` and a `past_due` subscription; a `trialing` or `paused` one was not tried
+     * (ReleaseNotes_1.16.0.md §2.8).
      *
      * The page is Stripe's Billing Portal opened directly on its payment-method flow, so the payer
      * sees the payment-method form and nothing else. It uses the account's default portal

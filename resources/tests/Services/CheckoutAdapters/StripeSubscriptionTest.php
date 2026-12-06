@@ -3126,13 +3126,14 @@ final class StripeSubscriptionTest extends TestCase
 
     /**
      * The body is Stripe's own, captured on 2026-12-06 against a sandbox whose default portal
-     * configuration had payment-method updates switched off.
+     * configuration had payment-method updates switched off. Only the account and request ids
+     * in its log URL are replaced.
      */
     public function testPaymentMethodUpdateUrlSurfacesStripesRefusalWhenCardUpdatesAreDisabled(): void
     {
         $fake = $this->portalFake(portal: self::jsonResponse(['error' => [
             'message' => 'The PortalConfiguration\'s `payment_method_update` feature is disabled.',
-            'request_log_url' => 'https://dashboard.stripe.com/acct_1R0cFw4hIqQKIIGj/test/workbench/logs?object=req_gdDZSQ2MxmKK4z',
+            'request_log_url' => 'https://dashboard.stripe.com/acct_test_1/test/workbench/logs?object=req_test_1',
             'type' => 'invalid_request_error',
         ]], 400));
 

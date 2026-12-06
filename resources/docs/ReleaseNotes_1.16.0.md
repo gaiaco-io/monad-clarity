@@ -123,12 +123,23 @@ only the customer's. The run established three things:
 
 - A subscription from `createCheckout()` holds the checkout's card as its own
   `default_payment_method`, with the customer's default `null`.
-- Completing the portal flow **clears** that override and sets the customer's default to the
-  payer's new method.
-- The next `subscription_cycle` invoice is paid by the new method.
+- Completing the portal flow on an `active` subscription **clears** that override and sets the
+  customer's default to the payer's new method.
+- That subscription's next `subscription_cycle` invoice is paid by the new method.
 
 So the method needs no repair step. The plan's fallback, which moved the card onto the customer
 before opening the portal (branch B), was not built.
+
+**What was measured, and what was not.** The flow was completed on two subscriptions, each built
+on a test clock with exactly `createCheckout()`'s form plus `customer`:
+
+- one `active` (L2 and L3);
+- one `past_due`, where the override was cleared too (L4).
+
+It was **not** run on a `trialing` or a `paused` subscription, nor on one `createCheckout()`
+itself created, whose L1 fields are identical. A payer who changes their card during a trial is
+therefore covered by inference from those runs, not by evidence. §5.1 says how to close that
+before the tag.
 
 ### 2.9 An open invoice waits for Stripe's next retry
 
@@ -187,7 +198,7 @@ Semver **minor**. One public method is added to `StripeSubscription`.
 
 ### 5.1 The live run
 
-The run happened on 2026-12-06 in a Stripe sandbox (`acct_1R0cFw4hIqQKIIGj`), with every request
+The run happened on 2026-12-06 in a Stripe sandbox, with every request
 pinned to `2026-09-30.endive`. The CLI's re-authorised session holds no API key. So the
 **unmodified adapter** was driven through a scratch transport that sends each request it builds
 through the Stripe CLI, carrying its own path, form, `Stripe-Version` and `Idempotency-Key`. Every
@@ -203,6 +214,10 @@ one line of evidence per question:
 - L6: the 400 body.
 - L8: a cancelled subscription is served.
 - L7, the URL's lifetime, was not measured.
+
+**Not run: L2 and L3 on a `trialing` or `paused` subscription** (§2.8). Closing that before the
+tag takes one more portal visit in a browser: change the card while a trial is running, then
+advance the clock past the trial end and confirm the first charge falls on the new method.
 
 ### 5.2 Tests
 

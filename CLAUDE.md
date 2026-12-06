@@ -224,8 +224,8 @@ canonical for every document below — where the skeleton repo carries a mirror,
     change plans outside the adapter's view (§2.3).
   - **No repair step, because the portal does the repair.** A `createCheckout()` subscription
     holds its card as its own default, which outranks the customer's. The portal clears that
-    override, and the next renewal charged the new method. That was established live, not read
-    from documentation (§2.8).
+    override, and the next renewal charged the new method. That was established live on an
+    `active` and a `past_due` subscription, not on a `trialing` or `paused` one (§2.8).
   - **The URL is a bearer credential.** It is created per visit for an owner the application has
     verified, and is never stored, logged or put in an exception message (§2.11).
 - `GapAnalysis_BuildPlan_1.6.0.md` — the five-phase build sequence for 1.6.0 and its
