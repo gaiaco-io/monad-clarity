@@ -8,6 +8,7 @@ use Monad\Clarity\Console\Setup;
 use Monad\Clarity\Services\DB;
 use Monad\Clarity\Services\Schema;
 use Monad\Clarity\Services\Schema\Blueprint;
+use Monad\Clarity\Services\Schema\TextSize;
 use InvalidArgumentException;
 use PDO;
 use PDOException;
@@ -128,6 +129,81 @@ final class SchemaTest extends TestCase
         DB::insert('products', ['id' => 'a', 'name' => 'Widget', 'price' => 999]);
         DB::run('SELECT price FROM products WHERE id = ?', ['a']);
         self::assertSame(999, DB::fetch()['price']);
+    }
+
+    /**
+     * A text() call without a size compiles exactly as it did before TextSize existed, on
+     * every dialect, so no migration already written changes meaning.
+     */
+    public function testTextWithoutASizeIsUnchangedOnEveryDialect(): void
+    {
+        $blueprint = new Blueprint();
+        $blueprint->text('body');
+        $blueprint->text('summary', nullable: true);
+
+        foreach (['mysql', 'pgsql', 'sqlite'] as $dialect) {
+            $sql = self::compileCreateTable($dialect, 'posts', $blueprint);
+
+            self::assertStringContainsString('body TEXT NOT NULL', $sql, $dialect);
+            self::assertStringContainsString('summary TEXT NULL', $sql, $dialect);
+        }
+    }
+
+    /**
+     * Only MySQL caps TEXT (65,535 bytes), so only MySQL's output changes with the size.
+     * PostgreSQL and SQLite TEXT already hold any length.
+     */
+    public function testTextSizeCompilesPerDialect(): void
+    {
+        $blueprint = new Blueprint();
+        $blueprint->text('regular', size: TextSize::Default);
+        $blueprint->text('notes', nullable: true, size: TextSize::Medium);
+        $blueprint->text('archive', size: TextSize::Long);
+
+        $mysql = self::compileCreateTable('mysql', 'posts', $blueprint);
+        self::assertStringContainsString('regular TEXT NOT NULL', $mysql);
+        self::assertStringContainsString('notes MEDIUMTEXT NULL', $mysql);
+        self::assertStringContainsString('archive LONGTEXT NOT NULL', $mysql);
+
+        foreach (['pgsql', 'sqlite'] as $dialect) {
+            $sql = self::compileCreateTable($dialect, 'posts', $blueprint);
+
+            self::assertStringContainsString('regular TEXT NOT NULL', $sql, $dialect);
+            self::assertStringContainsString('notes TEXT NULL', $sql, $dialect);
+            self::assertStringContainsString('archive TEXT NOT NULL', $sql, $dialect);
+        }
+    }
+
+    /** alterTable() adds a column through the same compiler, so the size reaches ADD COLUMN too. */
+    public function testTextSizeReachesAlterTableAddColumn(): void
+    {
+        $blueprint = new Blueprint();
+        $blueprint->text('notes', nullable: true, size: TextSize::Medium);
+        [$column] = $blueprint->columns();
+
+        self::assertSame('notes MEDIUMTEXT NULL', self::compileColumnLine('mysql', $column));
+        self::assertSame('notes TEXT NULL', self::compileColumnLine('pgsql', $column));
+        self::assertSame('notes TEXT NULL', self::compileColumnLine('sqlite', $column));
+    }
+
+    public function testSizedTextColumnStoresMoreThanMysqlTextHolds(): void
+    {
+        Schema::createTable('releases', function (Blueprint $table) {
+            $table->id();
+            $table->text('notes', nullable: true, size: TextSize::Medium);
+        });
+        Schema::alterTable('releases', function (Blueprint $table) {
+            $table->text('archive', nullable: true, size: TextSize::Long);
+        });
+
+        $notes = str_repeat('Release notes. ', 5_000); // 75,000 bytes, past TEXT's 65,535
+
+        DB::insert('releases', ['id' => 'a', 'notes' => $notes, 'archive' => $notes]);
+        DB::run('SELECT notes, archive FROM releases WHERE id = ?', ['a']);
+        $row = DB::fetch();
+
+        self::assertSame($notes, $row['notes']);
+        self::assertSame($notes, $row['archive']);
     }
 
     public function testDropColumn(): void
@@ -267,6 +343,16 @@ final class SchemaTest extends TestCase
         ], DB::ID_TYPE_INT);
 
         self::assertTrue(Schema::hasTable('caches'));
+    }
+
+    /**
+     * @param array{name: string, type: string, length: ?int, nullable: bool, default: mixed, autoIncrement: bool, autoUpdate: bool} $column
+     */
+    private static function compileColumnLine(string $dialect, array $column): string
+    {
+        $method = new ReflectionMethod(Schema::class, 'compileColumnLine');
+
+        return $method->invoke(null, $dialect, $column);
     }
 
     private static function compileCreateTable(string $dialect, string $table, Blueprint $blueprint): string

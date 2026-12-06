@@ -6,6 +6,17 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Added
+- **`Blueprint::text()` takes a size.** `text('notes', nullable: true, size: TextSize::Medium)`
+  creates a `MEDIUMTEXT` column on MySQL, and `TextSize::Long` a `LONGTEXT`. Plain `TEXT` on
+  MySQL holds 65,535 bytes, and until now a migration had no way to ask for more. PostgreSQL
+  and SQLite `TEXT` has no cap, so every size compiles to `TEXT` there. The size applies to
+  `alterTable()` too. Omitting it emits `TEXT` exactly as before, so no existing migration
+  changes.
+- **`Schema\TextSize`**: the enum behind it, with cases `Default`, `Medium` and `Long`. It is a
+  named size rather than a byte length because a length would read as a limit that PostgreSQL
+  and SQLite never enforce.
+
 ## [1.13.0] - 2026-11-30
 
 Clarity now answers `HEAD` on every GET route, so `curl -I` and link checkers get the page's

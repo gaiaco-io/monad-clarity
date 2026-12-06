@@ -209,7 +209,8 @@ Never modified by application developers.
             │   │   │   └── SchedulerException.php
             │   │   └── Schema                <!-- what Schema.php's closures receive -->
             │   │       ├── Blueprint.php
-            │   │       └── RawExpression.php
+            │   │       ├── RawExpression.php
+            │   │       └── TextSize.php
             │   ├── Utils
             │   │   ├── CryptographicToken.php
             │   │   ├── Encryption.php

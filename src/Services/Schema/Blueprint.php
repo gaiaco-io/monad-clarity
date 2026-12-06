@@ -60,9 +60,18 @@ final class Blueprint
         return $this->addColumn($name, 'string', length: $length, nullable: $nullable, default: $default);
     }
 
-    public function text(string $name, bool $nullable = false): self
+    /**
+     * $size matters only on MySQL, where plain `TEXT` holds 65,535 bytes (see TextSize).
+     */
+    public function text(string $name, bool $nullable = false, TextSize $size = TextSize::Default): self
     {
-        return $this->addColumn($name, 'text', nullable: $nullable);
+        $type = match ($size) {
+            TextSize::Default => 'text',
+            TextSize::Medium => 'mediumText',
+            TextSize::Long => 'longText',
+        };
+
+        return $this->addColumn($name, $type, nullable: $nullable);
     }
 
     public function integer(string $name, bool $nullable = false, mixed $default = null): self

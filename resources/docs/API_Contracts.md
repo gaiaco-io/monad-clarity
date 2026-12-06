@@ -125,6 +125,11 @@ columns, drop column); create/drop index; `hasTable()`/`hasColumn()` existence c
 from a migration file's `up()`/`down()` — Schema does the DDL, Migration orchestrates when
 it runs.
 
+`Blueprint::text(string $name, bool $nullable = false, TextSize $size = TextSize::Default)`
+(1.14.0). `Schema\TextSize` is `Default`, `Medium` or `Long`: on MySQL, `TEXT` (65,535 bytes),
+`MEDIUMTEXT` (16 MB) or `LONGTEXT` (4 GB); on PostgreSQL and SQLite, `TEXT` for every case,
+since their `TEXT` has no cap. Omitting `$size` emits `TEXT`, as before 1.14.0.
+
 ## Services\Migration — `Monad\Clarity\Services\Migration`
 
 Orchestrates migration files: run pending migrations, roll back N steps, per-file applied/

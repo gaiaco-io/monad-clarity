@@ -281,6 +281,9 @@ abstract class Schema
             'uuid' => 'CHAR(36)',
             'string' => 'VARCHAR(' . $column['length'] . ')',
             'text' => 'TEXT',
+            // Only MySQL caps TEXT (65,535 bytes); elsewhere TEXT already holds any length.
+            'mediumText' => $dialect === 'mysql' ? 'MEDIUMTEXT' : 'TEXT',
+            'longText' => $dialect === 'mysql' ? 'LONGTEXT' : 'TEXT',
             'integer' => $dialect === 'pgsql' ? 'INTEGER' : 'INT',
             'bigInteger' => $dialect === 'sqlite' ? 'INTEGER' : 'BIGINT',
             'boolean' => match ($dialect) {
