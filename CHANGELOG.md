@@ -6,6 +6,12 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-06
+
+A migration can now ask MySQL for a text column bigger than 65,535 bytes. Existing `text()`
+calls emit exactly what they did before, and no existing signature changes meaning. See
+`ReleaseNotes_1.14.0.md`.
+
 ### Added
 - **`Blueprint::text()` takes a size.** `text('notes', nullable: true, size: TextSize::Medium)`
   creates a `MEDIUMTEXT` column on MySQL, and `TextSize::Long` a `LONGTEXT`. Plain `TEXT` on
@@ -16,6 +22,17 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 - **`Schema\TextSize`**: the enum behind it, with cases `Default`, `Medium` and `Long`. It is a
   named size rather than a byte length because a length would read as a limit that PostgreSQL
   and SQLite never enforce.
+
+Worth knowing:
+- **There is still no way to change an existing column's type.** A size applies when a column
+  is created or added. To widen a `TEXT` column that already exists, drop it and add it again
+  at the new size, and refill it.
+
+### Tests
+- **`SchemaTest`** gained 4: a `text()` without a size still compiles to `TEXT` on MySQL,
+  PostgreSQL and SQLite; each size compiles per dialect; the size reaches `alterTable()`'s
+  `ADD COLUMN`; and a SQLite round trip stores more than 65,535 bytes. No existing test was
+  modified. The suite is 1490 tests.
 
 ## [1.13.0] - 2026-11-30
 

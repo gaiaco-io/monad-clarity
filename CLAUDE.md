@@ -192,6 +192,14 @@ canonical for every document below — where the skeleton repo carries a mirror,
     never runs and `toPsr7()` carries no body for a `HEAD` (§2.3).
   - **Headers a stream callback sets with `header()` are not sent for `HEAD`.** RFC 9110 allows
     that, and running the callback would hang an endless stream; `withHeader()` is the way (§2.4).
+- `ReleaseNotes_1.14.0.md` — WHAT ships in 1.14.0 (`Blueprint::text()`'s `size` argument and
+  `Schema\TextSize`), and the decisions behind it. FROZEN. Read before touching Schema's column
+  types. The three most load-bearing:
+  - **A named size, not a byte length**, because PostgreSQL and SQLite `TEXT` has no cap and a
+    length would read as a limit they never enforce (§2.1).
+  - **A `text()` without a size emits exactly `TEXT`**, on every dialect, as before (§2.3).
+  - **There is still no change-column.** SQLite can't change a type in place, so a column is
+    widened by dropping it, adding it again at the new size, and refilling it (§2.4).
 - `GapAnalysis_BuildPlan_1.6.0.md` — the five-phase build sequence for 1.6.0 and its
   acceptance gate. Superseded as specification by the release notes above; still live for
   sequence and for which phases remain.
