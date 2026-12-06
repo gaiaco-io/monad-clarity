@@ -206,6 +206,15 @@ canonical for every document below — where the skeleton repo carries a mirror,
   - **A `text()` without a size emits exactly `TEXT`**, on every dialect, as before (§2.3).
   - **There is still no change-column.** SQLite can't change a type in place, so a column is
     widened by dropping it, adding it again at the new size, and refilling it (§2.4).
+- `ReleaseNotes_1.15.0.md` — WHAT ships in 1.15.0 (`Checkout\Subscriptions` and the Checkout
+  contract suite), and the decisions behind them. FROZEN. Read before touching a subscription
+  adapter's public methods or adding a Checkout adapter. The three most load-bearing:
+  - **One type, not one behaviour.** Each adapter still refuses an option its gateway cannot
+    honour, so only a named subset of options is portable (§2.4).
+  - **The interface is closed, and its parameter names are contract.** Adding a method is
+    semver-major, and `SubscriptionsTest` compares the names by reflection (§2.5, §2.6).
+  - **An adapter that cannot pass the contract suite is a decision for release notes**, never
+    an edit to the shared test to fit one adapter (§2.7).
 - `GapAnalysis_BuildPlan_1.6.0.md` — the five-phase build sequence for 1.6.0 and its
   acceptance gate. Superseded as specification by the release notes above; still live for
   sequence and for which phases remain.
