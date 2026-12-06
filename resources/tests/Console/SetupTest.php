@@ -74,4 +74,45 @@ final class SetupTest extends TestCase
 
         self::assertTrue(Schema::hasTable('caches'));
     }
+
+    public function testSetupIsSafeToReRunOnAnExistingDatabase(): void
+    {
+        $this->capture(fn () => (new Setup())(Arguments::parse([])));
+
+        DB::insert('sessions', [
+            'id' => 'session-1',
+            'user_id' => null,
+            'digest' => 'digest-value',
+            'ip_address' => '127.0.0.1',
+            'user_agent' => null,
+            'payload' => json_encode([]),
+            'expire_at' => '2026-01-01 00:00:00',
+            'revoked_at' => null,
+        ]);
+
+        $output = $this->capture(function () {
+            self::assertSame(0, (new Setup())(Arguments::parse([])));
+        });
+
+        self::assertStringContainsString(
+            'Setup already complete: the sessions and caches tables were already present.',
+            $output
+        );
+
+        DB::run('SELECT COUNT(*) AS n FROM sessions');
+        self::assertSame(1, (int) DB::fetch()['n']);
+    }
+
+    public function testSetupFinishesWhatAnInterruptedRunLeftUndone(): void
+    {
+        // A first run that created `sessions` and died before `caches`.
+        Schema::createTable('sessions', Setup::sessionsBlueprint(Schema::dialect()));
+
+        $output = $this->capture(function () {
+            self::assertSame(0, (new Setup())(Arguments::parse([])));
+        });
+
+        self::assertStringContainsString('Setup complete: 1 of 2 tables created (caches).', $output);
+        self::assertTrue(Schema::hasTable('caches'));
+    }
 }
