@@ -241,9 +241,9 @@ No existing test changed: the diff to `StripeSubscriptionTest.php` is additions 
 
 ### 5.3 The release checklist
 
-`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticked what was done in
-this repository before the tag. Items 4 and 6 were ticked by this post-tag record. Item 7 is
-ticked once its page is live, and item 9 once the skeleton's line has merged.
+`ReleasePolicy.md`'s Packagist publication checklist, complete. The release commit ticked what
+was done in this repository before the tag. Items 4 and 6 were ticked by a post-tag record, and
+items 7 and 9 once the page was live and the skeleton's line had merged.
 
 - [x] 1. `CHANGELOG.md` has its `[1.16.0]` section.
 - [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, and the branch
@@ -259,12 +259,13 @@ ticked once its page is live, and item 9 once the skeleton's line has merged.
   squash merge of #57. Packagist lists `v1.16.0` at that commit, and the GitHub Release is Latest.
   Its `release` webhook reached `monad.gaiaco.io`, whose changelog shows 1.16.0 as a minor
   release.
-- [ ] 7. Website documentation. The method is user-facing, so `monad-www` #53 adds a "Let a payer
+- [x] 7. Website documentation. The method is user-facing, so `monad-www` #53 adds a "Let a payer
   change their card" section to `/docs/services/checkout`, marked "Clarity 1.16.0+". It was opened
-  as a draft before the tag, moved to 1.16.0 once Packagist listed it, and merged. It is ticked
-  once the deploy puts the page live.
+  as a draft before the tag, moved to 1.16.0 once Packagist listed it, merged and deployed. The
+  live page serves the section with its Clarity 1.16.0 marker, under a header that reads
+  "Documents monad/clarity 1.16.0".
 - [x] 8. Skeleton mirrors. `RepoMap.md` and `CrossRepoContracts.md` are byte-unchanged since
   `v1.15.0`, whose copies the skeleton already matches (`ReleaseNotes_1.15.0.md` §5.3, item 8),
   so neither drifts.
-- [ ] 9. README Status line: this repository's is `1.16.0`. The skeleton's "resolves to" line
-  says `1.16.0` in `monad-skeleton` #31, which is ticked here once it merges.
+- [x] 9. README Status line: this repository's is `1.16.0`, and the skeleton's "resolves to"
+  line says `1.16.0` (`monad-skeleton` #31).
