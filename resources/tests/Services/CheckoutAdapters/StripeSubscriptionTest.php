@@ -2994,6 +2994,203 @@ final class StripeSubscriptionTest extends TestCase
     }
 
     // ---------------------------------------------------------------------------------
+    // paymentMethodUpdateUrl
+    // ---------------------------------------------------------------------------------
+
+    private const RETURN_URL = 'https://shop.test/account/billing';
+    private const PORTAL_URL = 'https://billing.stripe.com/p/session/test_portal_1';
+
+    public function testPaymentMethodUpdateUrlOpensTheCardFlowForTheSubscriptionsCustomer(): void
+    {
+        $fake = $this->portalFake();
+
+        $url = $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', self::RETURN_URL);
+
+        self::assertSame(self::PORTAL_URL, $url);
+        self::assertSame(
+            ['GET /v1/subscriptions/sub_test_1', 'POST /v1/billing_portal/sessions'],
+            self::requestLines($fake)
+        );
+
+        $portal = $fake->lastRequest();
+        self::assertSame('2026-09-30.endive', $portal->getHeaderLine('Stripe-Version'));
+        self::assertSame([
+            'customer' => 'cus_test_1',
+            'return_url' => self::RETURN_URL,
+            'flow_data' => [
+                'type' => 'payment_method_update',
+                'after_completion' => [
+                    'type' => 'redirect',
+                    'redirect' => ['return_url' => self::RETURN_URL],
+                ],
+            ],
+        ], self::formOf($portal));
+    }
+
+    public function testPaymentMethodUpdateUrlSendsNoIdempotencyKey(): void
+    {
+        $fake = $this->portalFake();
+
+        $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', self::RETURN_URL);
+
+        self::assertSame('', $fake->lastRequest()->getHeaderLine('Idempotency-Key'));
+    }
+
+    public function testPaymentMethodUpdateUrlReadsAnExpandedCustomer(): void
+    {
+        $fake = $this->portalFake(subscription: self::subscription([
+            'customer' => ['id' => 'cus_test_1', 'object' => 'customer'],
+        ]));
+
+        $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', self::RETURN_URL);
+
+        self::assertSame('cus_test_1', self::formOf($fake->lastRequest())['customer']);
+    }
+
+    public function testPaymentMethodUpdateUrlRefusesACheckoutSessionReference(): void
+    {
+        $fake = $this->portalFake();
+
+        try {
+            $this->adapter($fake)->paymentMethodUpdateUrl('cs_test_123', self::RETURN_URL);
+            self::fail('A checkout session id must be refused.');
+        } catch (CheckoutException $e) {
+            self::assertStringContainsString('subscriptionReferenceOf()', $e->getMessage());
+        }
+
+        self::assertSame(0, $fake->requestCount());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unusableReturnUrls(): array
+    {
+        return [
+            'empty' => [''],
+            'relative' => ['/account/billing'],
+            'javascript' => ['javascript:alert(1)'],
+            'not http' => ['ftp://shop.test/billing'],
+        ];
+    }
+
+    #[DataProvider('unusableReturnUrls')]
+    public function testPaymentMethodUpdateUrlRefusesAReturnUrlThatIsNotAbsoluteHttp(string $returnUrl): void
+    {
+        $fake = $this->portalFake();
+
+        try {
+            $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', $returnUrl);
+            self::fail('An unusable return URL must be refused.');
+        } catch (CheckoutException $e) {
+            self::assertStringContainsString('returnUrl must be an absolute http(s) URL', $e->getMessage());
+        }
+
+        self::assertSame(0, $fake->requestCount());
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
+    public static function subscriptionsWithoutAReadableCustomer(): array
+    {
+        $withoutCustomer = self::subscription();
+        unset($withoutCustomer['customer']);
+
+        return [
+            'absent' => [$withoutCustomer],
+            'null' => [self::subscription(['customer' => null])],
+            'not an id' => [self::subscription(['customer' => 42])],
+            'expanded without an id' => [self::subscription(['customer' => ['object' => 'customer']])],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $subscription
+     */
+    #[DataProvider('subscriptionsWithoutAReadableCustomer')]
+    public function testPaymentMethodUpdateUrlRefusesASubscriptionWithNoReadableCustomer(array $subscription): void
+    {
+        $fake = $this->portalFake(subscription: $subscription);
+
+        try {
+            $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', self::RETURN_URL);
+            self::fail('A subscription without a readable customer must be refused.');
+        } catch (CheckoutException $e) {
+            self::assertStringContainsString('sub_test_1', $e->getMessage());
+            self::assertStringContainsString('carries no customer', $e->getMessage());
+        }
+
+        self::assertSame(1, $fake->requestCount());
+    }
+
+    public function testPaymentMethodUpdateUrlRefusesAnAnswerWithoutAUrl(): void
+    {
+        $session = self::portalSession();
+        unset($session['url']);
+        $fake = $this->portalFake(portal: self::jsonResponse($session));
+
+        try {
+            $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', self::RETURN_URL);
+            self::fail('A portal session without a URL must be refused.');
+        } catch (CheckoutException $e) {
+            self::assertSame('Stripe response was missing the expected "url" field.', $e->getMessage());
+        }
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function statusesThatAreNotRefused(): array
+    {
+        return [
+            'past_due' => ['past_due'],
+            'paused' => ['paused'],
+            'canceled' => ['canceled'],
+        ];
+    }
+
+    #[DataProvider('statusesThatAreNotRefused')]
+    public function testPaymentMethodUpdateUrlDoesNotRefuseByStatus(string $status): void
+    {
+        $fake = $this->portalFake(subscription: self::subscription(['status' => $status]));
+
+        self::assertSame(
+            self::PORTAL_URL,
+            $this->adapter($fake)->paymentMethodUpdateUrl('sub_test_1', self::RETURN_URL)
+        );
+    }
+
+    /**
+     * Answers the subscription GET with $subscription (default: `subscription()`, customer
+     * `cus_test_1`) and the portal POST with $portal (default: `portalSession()`).
+     *
+     * @param array<string, mixed>|null $subscription
+     */
+    private function portalFake(?array $subscription = null, ?Response $portal = null): FakeHttpClient
+    {
+        return new FakeHttpClient(static function (RequestInterface $request) use ($subscription, $portal): Response {
+            return $request->getMethod() === 'GET'
+                ? self::jsonResponse($subscription ?? self::subscription())
+                : $portal ?? self::jsonResponse(self::portalSession());
+        });
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function portalSession(): array
+    {
+        return [
+            'id' => 'bps_test_1',
+            'object' => 'billing_portal.session',
+            'customer' => 'cus_test_1',
+            'return_url' => self::RETURN_URL,
+            'url' => self::PORTAL_URL,
+        ];
+    }
+
+    // ---------------------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------------------
 

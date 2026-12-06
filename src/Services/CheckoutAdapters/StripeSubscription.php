@@ -72,6 +72,9 @@ use Throwable;
  * Stripe takes idempotency keys on every write, so createCheckout() and refund() are safe to
  * retry.
  *
+ * A payer changes the card a subscription is charged to on Stripe's own page, reached through
+ * paymentMethodUpdateUrl(). That method is this adapter's alone, not part of Subscriptions.
+ *
  * @package Monad\Clarity\Services\CheckoutAdapters
  * @author Marshal Yung <marshal.yung@gaiaco.io>
  */
@@ -836,6 +839,66 @@ final class StripeSubscription extends Checkout implements Subscriptions
     }
 
     /**
+     * A link to Stripe's page where the payer changes the card this subscription is charged to.
+     * Redirect the payer to it; Stripe sends them back to $returnUrl when they finish, or when
+     * they choose to go back.
+     *
+     * **Whoever holds this URL can manage the customer's billing until it expires.** Confirm that
+     * the signed-in user owns the subscription before calling, create a fresh link on every visit,
+     * and never store or log one. Stripe calls the URL short-lived and publishes no lifetime.
+     *
+     * The page is Stripe's Billing Portal opened directly on its payment-method flow, so the payer
+     * sees the card form and nothing else. It uses the account's default portal configuration,
+     * which the merchant saves in the Stripe Dashboard, separately for test and live mode; with no
+     * configuration, or with payment-method updates switched off in it, Stripe refuses and its
+     * reason surfaces as a CheckoutException. Creating a link moves no money, so it sends no
+     * idempotency key and is safe to retry: a retry makes a second link and nothing else.
+     *
+     * No status is refused here. A `past_due` subscription is the commonest reason to change a
+     * card, and whether a cancelled customer may manage their cards is the application's call.
+     *
+     * This is not part of Checkout\Subscriptions, which is closed: code typed
+     * `Checkout&Subscriptions` must hold a StripeSubscription to call it.
+     *
+     * @throws CheckoutException if $subscriptionReference is not a sub_ id, $returnUrl is not an
+     *         absolute http(s) URL, the subscription carries no readable customer, or Stripe refuses.
+     */
+    public function paymentMethodUpdateUrl(
+        string $subscriptionReference,
+        string $returnUrl,
+        int $timeoutSeconds = 30,
+    ): string {
+        $this->assertSubscriptionReference($subscriptionReference);
+        self::assertReturnUrl($returnUrl);
+
+        $subscription = $this->send(
+            'GET',
+            '/subscriptions/' . rawurlencode($subscriptionReference),
+            [],
+            $timeoutSeconds
+        );
+
+        $customer = $this->referenceOf($subscription['customer'] ?? null) ?? throw new CheckoutException(sprintf(
+            'Stripe subscription %s carries no customer to open the billing portal for.',
+            $subscriptionReference
+        ));
+
+        $session = $this->send('POST', '/billing_portal/sessions', [
+            'customer' => $customer,
+            'return_url' => $returnUrl,
+            'flow_data' => [
+                'type' => 'payment_method_update',
+                'after_completion' => [
+                    'type' => 'redirect',
+                    'redirect' => ['return_url' => $returnUrl],
+                ],
+            ],
+        ], $timeoutSeconds);
+
+        return $this->requireString($session, 'url');
+    }
+
+    /**
      * Refund all or part of a payment. Stripe refunds act on a PaymentIntent, so the reference
      * is resolved to one: a `pi_` is used as is, an `in_` is read for the PaymentIntent that
      * paid it, and a `cs_` is read through its invoice. Either invoice must be `paid`, and the
@@ -1391,6 +1454,18 @@ final class StripeSubscription extends Checkout implements Subscriptions
             } catch (Throwable) {
                 continue;
             }
+        }
+    }
+
+    /**
+     * The rule CheckoutRequest applies to its own URLs, refused before any request is made.
+     *
+     * @throws CheckoutException if $returnUrl is not an absolute http(s) URL.
+     */
+    private static function assertReturnUrl(string $returnUrl): void
+    {
+        if (filter_var($returnUrl, FILTER_VALIDATE_URL) === false || !preg_match('#^https?://#i', $returnUrl)) {
+            throw new CheckoutException(sprintf('returnUrl must be an absolute http(s) URL, got "%s".', $returnUrl));
         }
     }
 
