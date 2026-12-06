@@ -196,8 +196,9 @@ this repository before the tag; the rest is ticked by a post-tag record, as for 
   `src/Services/Checkout/Subscriptions.php`, belongs in the dist. The new tests sit under
   `resources/`, which is excluded.
 - [ ] 6. Tag pushed, and Packagist confirmed.
-- [ ] 7. Website documentation. The interface is user-facing, so `monad-www` needs a change to
-  its Checkout page, opened as a draft before the tag and merged after it.
+- [ ] 7. Website documentation. The interface is user-facing, so `monad-www` #51 adds an "Accept
+  either subscription gateway" section to `/docs/services/checkout`, opened as a draft before the
+  tag. It merges once Packagist lists 1.15.0 and the site's `composer.lock` has moved to it.
 - [ ] 8. Skeleton mirrors. `RepoMap.md` gains `Subscriptions.php`, so the skeleton's copy needs
   the same line. `CrossRepoContracts.md` is unchanged.
 - [ ] 9. README Status line: this repository's is `1.15.0`. The skeleton's "resolves to" line
