@@ -1,11 +1,10 @@
 # Monad Clarity 1.16.0 — Stripe Billing Portal Card Update: Gap Analysis & Sequenced Build Plan
 
-**Status:** DRAFT 2026-12-06, awaiting Marshal's decisions in §2. Written against 1.13.0 and
-revised the same day for 1.15.0. 1.14.0 (`Schema\TextSize`) changes nothing here. 1.15.0's closed
-`Checkout\Subscriptions` interface confirms where the method belongs, and its contract suite
-joins the acceptance gate. Nothing is built. Task 0's
-test-mode spike runs before the decisions are frozen, because one of them (D8) cannot be decided
-from Stripe's documentation. After Marshal decides, the decisions move, frozen, into
+**Status:** APPROVED 2026-12-06. Marshal took every recommendation in §2. Written against
+1.13.0 and revised the same day for 1.15.0: 1.14.0 (`Schema\TextSize`) changes nothing here, and
+1.15.0's closed `Checkout\Subscriptions` interface confirms where the method belongs. Task 0's
+spike ran the same day, and its answers (§3.1) put D8 on **branch A**, so Task 3 is skipped. The
+decisions move, frozen, into
 `ReleaseNotes_1.16.0.md` (Task 1), and from then on that document is the specification. This one
 stays as the build sequence and the acceptance gate, which is how `GapAnalysis_BuildPlan_1.11.0.md`
 is used.
@@ -277,7 +276,36 @@ Task 5 re-confirms L1–L4 against the built adapter.
 
 ### 3.1 What Task 0 established
 
-Empty until Task 0 runs.
+Run on 2026-12-06 in a Stripe sandbox (`acct_1R0cFw4hIqQKIIGj`, country MY), every request pinned
+to `2026-09-30.endive`. The re-authorised Stripe CLI holds an OAuth session and no API key, so the
+**unmodified adapter** was driven through a scratch transport that sends each request it builds
+through the CLI, with the adapter's own path, form, `Stripe-Version` and `Idempotency-Key`. Task 2
+was built first, so `paymentMethodUpdateUrl()` itself made every portal session below. Sessions
+were completed through `/v1/payment_pages/{cs}/confirm`, which needs `billing_details[email]` on
+the PaymentMethod when the session carries no `customer_email`. Marshal added each new payment
+method on Stripe's page in his own browser. Both test clocks were deleted afterwards.
+
+- **L1.** A subscription from `createCheckout()` holds the checkout's card as its **own**
+  `default_payment_method`. `save_default_payment_method` is `off`, the customer's
+  `invoice_settings.default_payment_method` is `null`, and every checkout creates a new customer.
+  Paid and trial checkouts are identical, and so are the on-clock replicas (session form copied
+  from `createCheckout()` plus `customer`).
+- **L2.** Completing the `payment_method_update` flow **cleared** the subscription's
+  `default_payment_method` and set the customer's default to the payer's new method. The old card
+  stayed attached. The method saved was of type `link`, because the configuration offers Link.
+- **L3.** Advancing the clock past the period end: the `subscription_cycle` invoice was paid by the
+  **new** method. **D8 is branch A.**
+- **L4.** On a `past_due` subscription, updating the method did **not** pay the open invoice, and
+  the subscription stayed `past_due`. Stripe's next scheduled retry (attempt 2) charged the new
+  method, paid the invoice and returned the subscription to `active`.
+- **L5.** With no portal configuration saved, the sandbox did **not** refuse. It created a default
+  configuration on the first request (HTTP 200), with payment-method updates, cancellation,
+  customer updates and invoice history enabled. A non-sandbox account was not tried.
+- **L6.** With payment-method updates disabled, HTTP 400:
+  `{"error":{"message":"The PortalConfiguration's `payment_method_update` feature is disabled.","type":"invalid_request_error",…}}`.
+  The adapter surfaced it as a `CheckoutException` naming the gateway and quoting Stripe.
+- **L7.** Not measured. Stripe publishes no lifetime, and the docblock says so.
+- **L8.** A `canceled` subscription's customer still gets a session (HTTP 200).
 
 ## 4. Tasks
 
