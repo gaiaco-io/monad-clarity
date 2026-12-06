@@ -250,8 +250,9 @@ this repository before the tag. The rest is ticked by a post-tag record.
 - [x] 5. `.gitattributes` `export-ignore` list current. No file is added under `src/`, and the new
   tests and documents sit under `resources/`, which is excluded.
 - [ ] 6. Tag pushed, and Packagist confirmed.
-- [ ] 7. Website documentation: a `monad-www` change marked "Clarity 1.16.0+", opened as a draft
-  before the tag and merged after Packagist lists 1.16.0.
+- [ ] 7. Website documentation. The method is user-facing, so `monad-www` #53 adds a "Let a payer
+  change their card" section to `/docs/services/checkout`, marked "Clarity 1.16.0+". It was opened
+  as a draft before the tag, and merges after Packagist lists 1.16.0.
 - [x] 8. Skeleton mirrors. `RepoMap.md` and `CrossRepoContracts.md` are byte-unchanged since
   `v1.15.0`, whose copies the skeleton already matches (`ReleaseNotes_1.15.0.md` §5.3, item 8),
   so neither drifts.
