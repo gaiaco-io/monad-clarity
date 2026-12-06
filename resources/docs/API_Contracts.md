@@ -503,6 +503,35 @@ $event = $adapter->parseSubscriptionCallback($rawBody, $headers); // customer.su
 $subscriptions->record($event);                                   // false when already applied
 ```
 
+**Changing the card (1.16.0).** The payer changes the card a subscription is charged to on Stripe's
+Billing Portal, opened directly on its payment-method form:
+
+- `paymentMethodUpdateUrl(string $subscriptionReference, string $returnUrl, int $timeoutSeconds = 30): string`
+
+It `GET`s the subscription for its customer, then `POST`s `/billing_portal/sessions` with the
+`payment_method_update` flow and an `after_completion` redirect to `$returnUrl`, and returns the
+session's URL. It sends no idempotency key and refuses no status. Before any request, it refuses a
+reference that is not a `sub_`, and a `$returnUrl` that is not an absolute http(s) URL. A
+subscription without a readable customer is refused before the portal is called.
+
+```php
+// After confirming the signed-in user owns $sub. Never store or log the URL.
+return Response::redirect($adapter->paymentMethodUpdateUrl($sub, returnUrl: 'https://shop.test/account/billing'));
+```
+
+- **The URL is a bearer credential.** Whoever holds it can manage the customer's billing until it
+  expires, and Stripe publishes no lifetime. Create one per visit.
+- **Renewals charge the new method.** A subscription from `createCheckout()` holds its card as its
+  own default, and completing the flow clears that and sets the customer's default. This was
+  established live on `active`, `trialing` and `past_due` subscriptions, not on a `paused` one
+  (`ReleaseNotes_1.16.0.md` §2.8).
+- **An open invoice is not paid by the change.** A `past_due` subscription waits for Stripe's next
+  scheduled retry, which charges the new method (§2.9).
+- **It is not on `Checkout\Subscriptions`**, which is closed. Code typed `Checkout&Subscriptions`
+  must hold a `StripeSubscription` to call it.
+- **The account's default portal configuration is used.** With payment-method updates switched
+  off in it, Stripe refuses with HTTP 400, surfaced as a `CheckoutException`.
+
 ### Subscriptions — the shared interface (1.15.0)
 
 `Monad\Clarity\Services\Checkout\Subscriptions` is an interface declaring the eight subscription
