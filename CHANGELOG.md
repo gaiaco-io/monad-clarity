@@ -7,14 +7,15 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 ## [Unreleased]
 
 ### Documentation
-- **`ReleaseNotes_1.15.0.md` §5.3 now records the 1.15.0 checklist, apart from item 7.** The
+- **`ReleaseNotes_1.15.0.md` §5.3 now records the 1.15.0 checklist as complete.** The
   release commit could tick only what was done in this repository before the tag. This
   post-tag record ticks the rest, with their evidence:
   - the `mitosis health` run against 1.15.0 resolved from Packagist;
   - the tag, Packagist and the GitHub Release;
   - the skeleton's `RepoMap.md` mirror sync and README line, in `monad-skeleton` #30.
 
-  Item 7's docs change, `monad-www` #51, is merged and is ticked once it is deployed.
+  Item 7, the docs change in `monad-www` #51, is ticked now that it is deployed and the page
+  is live.
 
 ## [1.15.0] - 2026-12-06
 
