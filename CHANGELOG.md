@@ -6,6 +6,11 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-06
+
+`php mitosis setup` can be run again without failing, and a run that stopped halfway can be
+finished. No signature or table definition changes.
+
 ### Fixed
 - **`php mitosis setup` is now safe to run again.** A second run used to fail with
   `index uq_sessions_digest already exists`. `Schema::createTable()` emits
