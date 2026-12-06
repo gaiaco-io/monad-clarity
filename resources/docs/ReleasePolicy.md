@@ -96,7 +96,21 @@ built. `ReleaseNotes_1.3.0.md` §2.1 records that decision and the reasoning beh
    utility, or `mitosis` command reaches the site only if someone writes the page. Checkout
    shipped in 1.2.0 and was absent from the docs until it was noticed by hand — this item
    exists so that is caught here instead. A release that adds nothing user-facing ticks this
-   item and moves on; one that does needs the `monad-www` change merged before the tag.
+   item and moves on. One that does needs a `monad-www` change, **written before the tag and
+   merged after it**:
+   - Open it as a draft before the tag, so the docs are written while the release is fresh
+     and the tag never goes out with nobody having written them.
+   - Merge it once Packagist lists the new version and the PR has updated `monad-www` to it
+     (`composer update monad/clarity`), then deploy it. The item is ticked when the page is
+     live.
+
+   It cannot merge sooner. A docs page marks behaviour newer than 1.0.0 with a since-marker
+   such as "Clarity 1.14.1+", and `monad-www`'s `VersionMentionsTest` refuses a marker that
+   names a release newer than the Clarity it has installed. Leaving the marker off to merge
+   early would tell readers on the previous release that the new behaviour is theirs. A
+   change that adds no marker, such as a correction to how an existing release behaves, can
+   merge whenever it is ready. 1.14.1 was the first release done in this order
+   (`monad-www` #45).
 8. `CrossRepoContracts.md` and `RepoMap.md` mirrors in the skeleton repo checked for drift
    against the canonical copies in this repo; sync if needed (per `CrossRepoContracts.md`
    §10 and the equivalent procedure `RepoMap.md` states for itself). Also worth a skim for
