@@ -6,6 +6,15 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Documentation
+- **`ReleasePolicy.md` item 7 now says the `monad-www` docs change merges after the tag, not
+  before it.** It is still written before the tag, as a draft PR. It merges once Packagist lists
+  the release and `monad-www` has updated to it. The old wording could not be met: a page marks
+  new behaviour with a since-marker such as "Clarity 1.14.1+", and `monad-www`'s
+  `VersionMentionsTest` refuses a marker newer than the Clarity it has installed, which before
+  the tag is the previous release. 1.14.1 found this, and was released in the new order
+  (`monad-www` #45). A docs change with no marker can still merge whenever it is ready.
+
 ## [1.14.1] - 2026-12-06
 
 `php mitosis setup` can be run again without failing, and a run that stopped halfway can be
