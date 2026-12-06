@@ -215,6 +215,19 @@ canonical for every document below — where the skeleton repo carries a mirror,
     semver-major, and `SubscriptionsTest` compares the names by reflection (§2.5, §2.6).
   - **An adapter that cannot pass the contract suite is a decision for release notes**, never
     an edit to the shared test to fit one adapter (§2.7).
+- `ReleaseNotes_1.16.0.md` — WHAT ships in 1.16.0 (`StripeSubscription::paymentMethodUpdateUrl()`,
+  a Billing Portal link on which the payer changes their card), and the decisions behind it.
+  Read before touching how a Stripe payer's payment method changes. It is a method on the
+  adapter alone, never on the closed `Checkout\Subscriptions` (§2.1). The three most
+  load-bearing:
+  - **It opens only the payment-method flow**, never the portal homepage, which can cancel or
+    change plans outside the adapter's view (§2.3).
+  - **No repair step, because the portal does the repair.** A `createCheckout()` subscription
+    holds its card as its own default, which outranks the customer's. The portal clears that
+    override, and the next renewal charged the new method. That was established live, not read
+    from documentation (§2.8).
+  - **The URL is a bearer credential.** It is created per visit for an owner the application has
+    verified, and is never stored, logged or put in an exception message (§2.11).
 - `GapAnalysis_BuildPlan_1.6.0.md` — the five-phase build sequence for 1.6.0 and its
   acceptance gate. Superseded as specification by the release notes above; still live for
   sequence and for which phases remain.

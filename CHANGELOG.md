@@ -6,6 +6,47 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+A payer can now change the card their Stripe subscription is charged to, on a page Stripe hosts.
+Additive: one method on `StripeSubscription`, and no existing signature or behaviour changes. The
+specification is `ReleaseNotes_1.16.0.md`.
+
+### Added
+- **`StripeSubscription::paymentMethodUpdateUrl()`.** It returns a link to Stripe's Billing Portal,
+  opened directly on its payment-method form. The application redirects the payer there, and
+  Stripe sends them back to the `$returnUrl` given. It takes the `sub_` every other subscription
+  method takes, reads the customer off it, and sends no idempotency key: a link moves no money,
+  and a retry makes a second link and nothing else. A `cs_`, a return URL that is not an absolute
+  http(s) URL, and a subscription without a readable customer are refused before the portal is
+  called. The method belongs to `StripeSubscription` alone. `Checkout\Subscriptions` is closed, so
+  it gains nothing.
+
+Worth knowing:
+- **The URL is a bearer credential.** Whoever holds it can manage the customer's billing until it
+  expires. Confirm the signed-in user owns the subscription first, create a link per visit, and
+  never store or log one.
+- **Renewals charge the payer's new choice.** A subscription started through `createCheckout()`
+  keeps the checkout's card as its own default, which outranks the customer's. A live run showed
+  the portal clears that override and sets the customer's default, and the next renewal was
+  charged to the new method.
+- **Changing the card does not pay an open invoice.** A `past_due` subscription stays `past_due`
+  until Stripe's next scheduled retry, which charges the new method.
+- **The account's default portal configuration is used.** Save one in the Stripe Dashboard for
+  each mode, with payment-method updates on. If updates are switched off, Stripe refuses with
+  HTTP 400, surfaced as a `CheckoutException`. A sandbox with none saved created one by itself,
+  with cancellation enabled and Link offered beside cards. This link shows only the
+  payment-method form.
+
+### Tests
+- **`StripeSubscriptionTest`** pins the new method in 9 tests, 17 cases:
+  - the exact form sent, and no idempotency key;
+  - an expanded customer;
+  - each local refusal, with no request made, or with no portal call for a missing customer;
+  - Stripe's live 400 body for a disabled card flow;
+  - an answer without a URL;
+  - `past_due`, `paused` and `canceled` subscriptions served.
+
+  No existing test changed.
+
 ### Documentation
 - **`ReleaseNotes_1.15.0.md` §5.3 now records the 1.15.0 checklist as complete.** The
   release commit could tick only what was done in this repository before the tag. This
