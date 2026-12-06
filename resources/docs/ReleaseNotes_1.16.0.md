@@ -1,7 +1,7 @@
 # Monad Clarity 1.16.0 Release Notes
 
-**Status:** DRAFT — canonical specification for the 1.16.0 release, prepared 2026-12-06. It is
-frozen at the tag. §5.3 records the release checklist.
+**Status:** FROZEN — canonical specification for the 1.16.0 release, prepared 2026-12-06. §5.3
+records the release checklist.
 
 This document is the source of truth for WHAT ships in 1.16.0. It does not restate 1.0.0 through
 1.15.0; those remain frozen for what they specified. The build sequence and the live spike's
@@ -239,16 +239,21 @@ No existing test changed: the diff to `StripeSubscriptionTest.php` is additions 
 
 ### 5.3 The release checklist
 
-`ReleasePolicy.md`'s Packagist publication checklist. Unticked until the release is cut.
+`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticks what was done in
+this repository before the tag. The rest is ticked by a post-tag record.
 
-- [ ] 1. `CHANGELOG.md` has its `[1.16.0]` section.
-- [ ] 2. `composer.json` reviewed, and the branch alias moved to `1.16.x-dev`.
-- [ ] 3. Full PHPUnit suite green.
+- [x] 1. `CHANGELOG.md` has its `[1.16.0]` section.
+- [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, and the branch
+  alias is now `1.16.x-dev`.
+- [x] 3. Full PHPUnit suite green: 1579 tests.
 - [ ] 4. `mitosis health` against a fresh `create-project` resolving 1.16.0 from Packagist.
-- [ ] 5. `.gitattributes` `export-ignore` list current.
+- [x] 5. `.gitattributes` `export-ignore` list current. No file is added under `src/`, and the new
+  tests and documents sit under `resources/`, which is excluded.
 - [ ] 6. Tag pushed, and Packagist confirmed.
 - [ ] 7. Website documentation: a `monad-www` change marked "Clarity 1.16.0+", opened as a draft
   before the tag and merged after Packagist lists 1.16.0.
-- [ ] 8. Skeleton mirrors. None should drift, since `RepoMap.md` and `CrossRepoContracts.md` are
-  untouched; confirm.
-- [ ] 9. README Status line.
+- [x] 8. Skeleton mirrors. `RepoMap.md` and `CrossRepoContracts.md` are byte-unchanged since
+  `v1.15.0`, whose copies the skeleton already matches (`ReleaseNotes_1.15.0.md` §5.3, item 8),
+  so neither drifts.
+- [ ] 9. README Status line: this repository's is `1.16.0`. The skeleton's "resolves to" line
+  follows the tag.

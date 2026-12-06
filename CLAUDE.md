@@ -217,7 +217,7 @@ canonical for every document below — where the skeleton repo carries a mirror,
     an edit to the shared test to fit one adapter (§2.7).
 - `ReleaseNotes_1.16.0.md` — WHAT ships in 1.16.0 (`StripeSubscription::paymentMethodUpdateUrl()`,
   a Billing Portal link on which the payer changes their card), and the decisions behind it.
-  Read before touching how a Stripe payer's payment method changes. It is a method on the
+  FROZEN. Read before touching how a Stripe payer's payment method changes. It is a method on the
   adapter alone, never on the closed `Checkout\Subscriptions` (§2.1). The three most
   load-bearing:
   - **It opens only the payment-method flow**, never the portal homepage, which can cancel or

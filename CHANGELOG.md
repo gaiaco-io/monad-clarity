@@ -6,6 +6,8 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-06
+
 A payer can now change the card their Stripe subscription is charged to, on a page Stripe hosts.
 Additive: one method on `StripeSubscription`, and no existing signature or behaviour changes. The
 specification is `ReleaseNotes_1.16.0.md`.
@@ -47,7 +49,7 @@ Worth knowing:
   - an answer without a URL;
   - `past_due`, `paused` and `canceled` subscriptions served.
 
-  No existing test changed.
+  No existing test changed. The suite is 1579 tests.
 
 ### Documentation
 - **`ReleaseNotes_1.15.0.md` §5.3 now records the 1.15.0 checklist as complete.** The
