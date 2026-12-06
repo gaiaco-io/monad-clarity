@@ -306,6 +306,9 @@ method on Stripe's page in his own browser. Both test clocks were deleted afterw
   The adapter surfaced it as a `CheckoutException` naming the gateway and quoting Stripe.
 - **L7.** Not measured. Stripe publishes no lifetime, and the docblock says so.
 - **L8.** A `canceled` subscription's customer still gets a session (HTTP 200).
+- **L9**, added after the final review: a card changed while `trialing`. The portal cleared the
+  override and set the customer's default, and the first charge after the trial was paid by the
+  new method.
 
 ## 4. Tasks
 

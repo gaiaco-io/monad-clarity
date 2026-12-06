@@ -30,8 +30,8 @@ Worth knowing:
 - **Renewals charge the payer's new choice.** A subscription started through `createCheckout()`
   keeps the checkout's card as its own default, which outranks the customer's. A live run showed
   the portal clears that override and sets the customer's default, and the next renewal was
-  charged to the new method. That was measured on an `active` and a `past_due` subscription; a
-  card changed while `trialing` or `paused` was not tried.
+  charged to the new method. That was measured on `active`, `trialing` and `past_due`
+  subscriptions; a card changed while `paused` was not tried.
 - **Changing the card does not pay an open invoice.** A `past_due` subscription stays `past_due`
   until Stripe's next scheduled retry, which charges the new method.
 - **The account's default portal configuration is used.** Save one in the Stripe Dashboard for

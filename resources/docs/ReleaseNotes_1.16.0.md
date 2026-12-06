@@ -130,16 +130,16 @@ only the customer's. The run established three things:
 So the method needs no repair step. The plan's fallback, which moved the card onto the customer
 before opening the portal (branch B), was not built.
 
-**What was measured, and what was not.** The flow was completed on two subscriptions, each built
-on a test clock with exactly `createCheckout()`'s form plus `customer`:
+**What was measured, and what was not.** The flow was completed on three subscriptions, each
+built on a test clock with exactly `createCheckout()`'s form plus `customer`:
 
 - one `active` (L2 and L3);
-- one `past_due`, where the override was cleared too (L4).
+- one `past_due`, where the override was cleared too (L4);
+- one `trialing`, where the override was cleared too, and the first charge after the trial was
+  paid by the new method (L9, added after the final review asked for it).
 
-It was **not** run on a `trialing` or a `paused` subscription, nor on one `createCheckout()`
-itself created, whose L1 fields are identical. A payer who changes their card during a trial is
-therefore covered by inference from those runs, not by evidence. §5.1 says how to close that
-before the tag.
+It was **not** run on a `paused` subscription, nor on one `createCheckout()` itself created,
+whose L1 fields are identical.
 
 ### 2.9 An open invoice waits for Stripe's next retry
 
@@ -213,11 +213,13 @@ one line of evidence per question:
 - L5: a sandbox creates a configuration.
 - L6: the 400 body.
 - L8: a cancelled subscription is served.
+- L9: a card changed during a trial is the one charged when it ends.
 - L7, the URL's lifetime, was not measured.
 
-**Not run: L2 and L3 on a `trialing` or `paused` subscription** (§2.8). Closing that before the
-tag takes one more portal visit in a browser: change the card while a trial is running, then
-advance the clock past the trial end and confirm the first charge falls on the new method.
+**L9, a card changed during a trial**, was run after the final review asked for it. On a
+`trialing` subscription the portal cleared the override and set the customer's default. Advancing
+the clock past the trial end, the first `subscription_cycle` invoice was paid by the new method,
+and the subscription became `active`. A `paused` subscription was not tried (§2.8).
 
 ### 5.2 Tests
 

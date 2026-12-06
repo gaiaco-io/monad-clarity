@@ -523,8 +523,8 @@ return Response::redirect($adapter->paymentMethodUpdateUrl($sub, returnUrl: 'htt
   expires, and Stripe publishes no lifetime. Create one per visit.
 - **Renewals charge the new method.** A subscription from `createCheckout()` holds its card as its
   own default, and completing the flow clears that and sets the customer's default. This was
-  established live on an `active` and a `past_due` subscription, not on a `trialing` or `paused`
-  one (`ReleaseNotes_1.16.0.md` §2.8).
+  established live on `active`, `trialing` and `past_due` subscriptions, not on a `paused` one
+  (`ReleaseNotes_1.16.0.md` §2.8).
 - **An open invoice is not paid by the change.** A `past_due` subscription waits for Stripe's next
   scheduled retry, which charges the new method (§2.9).
 - **It is not on `Checkout\Subscriptions`**, which is closed. Code typed `Checkout&Subscriptions`
