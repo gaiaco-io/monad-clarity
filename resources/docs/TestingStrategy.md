@@ -67,6 +67,16 @@ is also driven live against its gateway's test or sandbox environment before the
 a suite that signs with the same helper it verifies with cannot prove signature verification
 works. `StripeCheckout`, `PaddleCheckout` and `PaddleSubscription` all ship under that bar.
 
+**Every Checkout adapter is also held to one contract suite** (`CheckoutAdapters\Contract\`,
+since 1.15.0). It runs one sale through code typed only as `Checkout`: opened, settled by a
+signed callback, re-queried, partly refunded and recorded in `TransactionLedger`. It also runs
+the callback refusals `Checkout::parseCallback()` promises. A new adapter joins by extending its
+gateway's wire-format class (`StripeContractTestCase` or `PaddleContractTestCase`, or
+`CheckoutContractTestCase` for a new gateway) and supplying its constructor and gateway name. The
+scenario and its assertions are never edited to fit one adapter: an adapter that cannot pass is a
+defect in the adapter or a gap in the contract, and either is decided in release notes, not in the
+test. The suite is mocked like the rest, so it does not replace the live gate.
+
 **The LLM adapters now have the same escape hatch, run by hand:**
 `resources/smoke/live-llm-smoke.php` drives all four against live providers, stopping at the
 first that is not fully green. Since 1.9.0 it also drives `Gemini::generateImage()`, and since 1.10.0 it sends every adapter an image through `complete()`. It is not part of `vendor/bin/phpunit` and never will be — the
