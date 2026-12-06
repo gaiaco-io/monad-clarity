@@ -13,6 +13,13 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
   - the `mitosis health` run against 1.14.0 resolved from Packagist;
   - the tag, Packagist and the GitHub Release;
   - the skeleton's `RepoMap.md` mirror sync and README line, in `monad-skeleton` #28.
+- **`ReleaseNotes_1.13.0.md` §5.3 now records the 1.13.0 checklist as complete**, a week late.
+  Its post-tag record was never written. It ticks items 4, 6, 8 and 9 with their evidence:
+  - a `mitosis health` run against 1.13.0 from Packagist, pinned because `^1.0` now resolves
+    to 1.14.0;
+  - the tag, Packagist and the GitHub Release;
+  - the skeleton mirrors, which were already byte-identical. The skeleton's README went from
+    `1.12.2` to `1.14.0` in `monad-skeleton` #28, skipping a `1.13.0` line.
 
 ## [1.14.0] - 2026-12-06
 
