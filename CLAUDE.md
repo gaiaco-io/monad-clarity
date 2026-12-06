@@ -38,7 +38,13 @@ the application skeleton lives in the separate `monad/skeleton` repo.
 - IMPORTANT: `Services\Checkout` takes **no fifth abstract method**. Adding one breaks every
   downstream adapter and is semver-major (`ReleaseNotes_1.3.0.md` §2.4). Capabilities only some
   gateways have — subscriptions, payouts, connected accounts — are public methods on the
-  adapter that has them.
+  adapter that has them, declared on an opt-in interface once two adapters share them
+  (subscriptions: `Checkout\Subscriptions`, 1.15.0).
+- IMPORTANT: `Checkout\Subscriptions` is **closed**. Adding a method to it breaks every
+  application's own implementation and is semver-major, for the same reason as a fifth abstract
+  method on `Checkout`. A subscription capability only one gateway has stays a public method on
+  that adapter. A new subscription adapter implements the interface with the same parameter names,
+  and joins both data providers in `SubscriptionsTest`, which is what checks them.
 - Semver strictly: patch = fixes, minor = additive, major = breaking. Update CHANGELOG.md with every change.
 - Built-in tables use `DATETIME` (second precision) and UUID `char(36)` primary keys by default.
 - Setup-owned tables are exactly `sessions` and `caches`. A feature that needs its own table

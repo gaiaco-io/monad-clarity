@@ -38,6 +38,8 @@ Worth knowing:
   It now says `Checkout&Checkout\Subscriptions`, and marks the change *Overridden in 1.15.0*, as
   `ReleaseNotes_1.11.0.md` marks its own superseded step. The section's reasoning for keeping
   subscription methods off `Checkout` is unchanged.
+- **`CLAUDE.md` gains a hard rule that `Checkout\Subscriptions` is closed**, beside the rule that
+  `Checkout` takes no fifth abstract method.
 - **`ReleasePolicy.md` item 7 now says the `monad-www` docs change merges after the tag, not
   before it.** It is still written before the tag, as a draft PR. It merges once Packagist lists
   the release and `monad-www` has updated to it. The old wording could not be met: a page marks
