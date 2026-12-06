@@ -184,22 +184,30 @@ basis.
 
 ### 5.3 The release checklist
 
-`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticks what is done in
-this repository before the tag; the rest is ticked by a post-tag record, as for 1.14.0.
+`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticked what was done in
+this repository before the tag. Items 4, 6, 8 and 9 were ticked by this post-tag record. Item 7
+is ticked once its page is live.
 
 - [x] 1. `CHANGELOG.md` has its `[1.15.0]` section.
 - [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, and the branch
   alias is now `1.15.x-dev`.
 - [x] 3. Full PHPUnit suite green: 1562 tests.
-- [ ] 4. `mitosis health` against a fresh `create-project` resolving 1.15.0 from Packagist.
+- [x] 4. `mitosis health` against a fresh `create-project` resolving 1.15.0 from Packagist.
+  `composer show` reported `v1.15.0` at `09f299e`, and `Checkout/Subscriptions.php` was present
+  in the installed dist, with `resources/` and `CLAUDE.md` absent. On MySQL 8.4.13, `setup`
+  created both tables, and after `migrate` every check passed and the exit code was 0.
 - [x] 5. `.gitattributes` `export-ignore` list current. The one new source file,
   `src/Services/Checkout/Subscriptions.php`, belongs in the dist. The new tests sit under
   `resources/`, which is excluded.
-- [ ] 6. Tag pushed, and Packagist confirmed.
+- [x] 6. Tag pushed, and Packagist confirmed. Annotated tag `v1.15.0` is on `09f299e`, the merge
+  of #54. Packagist lists `v1.15.0` at that commit, and the GitHub Release is Latest. Its
+  `release` webhook reached `monad.gaiaco.io`, whose changelog shows 1.15.0 as a minor release.
 - [ ] 7. Website documentation. The interface is user-facing, so `monad-www` #51 adds an "Accept
-  either subscription gateway" section to `/docs/services/checkout`, opened as a draft before the
-  tag. It merges once Packagist lists 1.15.0 and the site's `composer.lock` has moved to it.
-- [ ] 8. Skeleton mirrors. `RepoMap.md` gains `Subscriptions.php`, so the skeleton's copy needs
-  the same line. `CrossRepoContracts.md` is unchanged.
-- [ ] 9. README Status line: this repository's is `1.15.0`. The skeleton's "resolves to" line
-  follows the tag.
+  either subscription gateway" section to `/docs/services/checkout`. It was opened as a draft
+  before the tag, moved to 1.15.0 once Packagist listed it, and merged. It is ticked once the
+  deploy puts the page live.
+- [x] 8. Skeleton mirrors. `RepoMap.md` drifted, because it gained `Subscriptions.php`. It was
+  synced in `monad-skeleton` #30 and is now byte-identical to the `v1.15.0` copy.
+  `CrossRepoContracts.md` was byte-identical throughout.
+- [x] 9. README Status line: this repository's is `1.15.0`, and the skeleton's "resolves to"
+  line says `1.15.0` (`monad-skeleton` #30).
