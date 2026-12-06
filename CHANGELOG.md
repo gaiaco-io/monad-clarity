@@ -6,6 +6,16 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Documentation
+- **`ReleaseNotes_1.16.0.md` §5.3 now records items 4 and 6 of the 1.16.0 checklist.** The
+  release commit could tick only what was done in this repository before the tag. This post-tag
+  record ticks, with their evidence:
+  - the `mitosis health` run against 1.16.0 resolved from Packagist;
+  - the tag, Packagist and the GitHub Release.
+
+  Item 7's docs change, `monad-www` #53, is merged and is ticked once it is deployed. Item 9's
+  skeleton line is `monad-skeleton` #31, ticked once it merges.
+
 ## [1.16.0] - 2026-12-06
 
 A payer can now change the card their Stripe subscription is charged to, on a page Stripe hosts.
