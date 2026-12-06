@@ -163,7 +163,8 @@ interface and the `implements` clause on two adapters, and every per-adapter sui
 unmodified. That is the standard `TestingStrategy.md` sets for extracting shared code, a change
 that likewise should alter no behaviour. The contract suite is mocked too, so it adds no live
 evidence. Each adapter's live evidence is the run recorded in the release that last changed what
-it sends.
+it sends. Marshal confirmed before the tag that the four adapters are fit to release on that
+basis.
 
 ### 5.2 Tests
 
