@@ -32,6 +32,21 @@ Worth knowing:
   now what the document says. The same section also said the adapter adds seven methods of its
   own, above a list of eight; it now says eight.
 
+### Tests
+- **One contract suite now holds all four Checkout adapters to the same promises**, in
+  `resources/tests/Services/CheckoutAdapters/Contract/`. Code typed only as `Checkout` runs one
+  sale through each adapter: it opens a checkout, settles it with a signed callback, re-queries
+  it, refunds part of it, and records every step in `TransactionLedger`. The suite also checks
+  the callback refusals `Checkout::parseCallback()` promises, and that a gateway's 400 becomes a
+  `CheckoutException` naming the gateway. It asserts only what holds on every gateway, so a
+  refund's own status and the reference it reports are left alone. Each adapter's mocked
+  gateway answers only the requests the scenario makes, so a refund sent against the wrong
+  payment fails the test. Breaking one adapter at a time showed the suite fails the right
+  tests: a status mapping, `cs_` refund resolution, case-insensitive headers, partial-refund
+  amounts, the reference a callback names, and either trait's guard against a missing webhook
+  secret, which the suite tests with a forgery signed with the empty key. No adapter changed.
+  The live gate still applies.
+
 ### Documentation
 - **`ReleaseNotes_1.4.0.md` §2.2 is amended in place.** It said an application that wants
   subscriptions types the adapter class, which held while `PaddleSubscription` was the only one.
@@ -40,6 +55,8 @@ Worth knowing:
   subscription methods off `Checkout` is unchanged.
 - **`CLAUDE.md` gains a hard rule that `Checkout\Subscriptions` is closed**, beside the rule that
   `Checkout` takes no fifth abstract method.
+- **`TestingStrategy.md` says how a new Checkout adapter joins the contract suite**, and that an
+  adapter which cannot pass it is a decision for release notes, never an edit to the shared test.
 - **`ReleasePolicy.md` item 7 now says the `monad-www` docs change merges after the tag, not
   before it.** It is still written before the tag, as a draft PR. It merges once Packagist lists
   the release and `monad-www` has updated to it. The old wording could not be met: a page marks
