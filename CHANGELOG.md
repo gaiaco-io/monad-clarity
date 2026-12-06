@@ -6,6 +6,13 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-06
+
+Code that manages subscriptions can now accept either gateway through one type,
+`Checkout&Subscriptions`, and one contract suite holds all four Checkout adapters to the same
+promises. No adapter's signatures or behaviour change, and `Checkout` gains no abstract method.
+See `ReleaseNotes_1.15.0.md`.
+
 ### Added
 - **`Services\Checkout\Subscriptions`**, an interface that `PaddleSubscription` and
   `StripeSubscription` both implement. It declares the eight subscription methods the two
@@ -45,7 +52,10 @@ Worth knowing:
   tests: a status mapping, `cs_` refund resolution, case-insensitive headers, partial-refund
   amounts, the reference a callback names, and either trait's guard against a missing webhook
   secret, which the suite tests with a forgery signed with the empty key. No adapter changed.
-  The live gate still applies.
+  The suite is mocked, so it does not replace the live gate.
+- **`SubscriptionsTest`** calls every `Subscriptions` method through the intersection type with
+  named arguments on both gateways, and compares each adapter's parameter names with the
+  interface's. No existing test was modified. The suite is 1562 tests.
 
 ### Documentation
 - **`ReleaseNotes_1.4.0.md` §2.2 is amended in place.** It said an application that wants
