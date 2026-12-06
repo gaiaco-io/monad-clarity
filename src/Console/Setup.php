@@ -16,6 +16,12 @@ use Monad\Clarity\Services\Schema\Blueprint;
  * cross-dialect DDL assertions exercise these same closures rather than a second,
  * hand-maintained copy that could silently drift from what this command actually emits.
  *
+ * Re-runnable: each table is skipped when it is already there, so a second run does nothing
+ * and a run interrupted between the two tables can simply be run again. The skip is a
+ * `hasTable` check, as in CheckoutInstall, because createTable()'s `IF NOT EXISTS` covers only
+ * the table: its indexes are created unconditionally, and MySQL has no
+ * `CREATE INDEX IF NOT EXISTS` to make them idempotent.
+ *
  * @package Monad\Clarity\Console
  * @author Marshal Yung <marshal.yung@gaiaco.io>
  */
@@ -26,12 +32,25 @@ final class Setup implements Command
         $context = $arguments->option('context');
         $context = is_string($context) ? $context : null;
 
-        $dialect = Schema::dialect($context);
+        $tables = [
+            'sessions' => self::sessionsBlueprint(Schema::dialect($context)),
+            'caches' => self::cachesBlueprint(),
+        ];
 
-        Schema::createTable('sessions', self::sessionsBlueprint($dialect), $context);
-        Schema::createTable('caches', self::cachesBlueprint(), $context);
+        $created = [];
 
-        Console::success('Setup complete: sessions and caches tables ready.');
+        foreach ($tables as $table => $blueprint) {
+            if (Schema::hasTable($table, $context)) {
+                continue;
+            }
+
+            Schema::createTable($table, $blueprint, $context);
+            $created[] = $table;
+        }
+
+        Console::success($created === []
+            ? 'Setup already complete: the sessions and caches tables were already present.'
+            : sprintf('Setup complete: %d of 2 tables created (%s).', count($created), implode(', ', $created)));
 
         return 0;
     }

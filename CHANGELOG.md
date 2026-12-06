@@ -6,6 +6,27 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Fixed
+- **`php mitosis setup` is now safe to run again.** A second run used to fail with
+  `index uq_sessions_digest already exists`. `Schema::createTable()` emits
+  `CREATE TABLE IF NOT EXISTS` but always creates the table's indexes, so the first index
+  collided. The same flaw meant a run interrupted between `sessions` and `caches` could never
+  be finished: every retry died on the `sessions` index before reaching `caches`. Each table is
+  now skipped when already present, through the same `hasTable()` check `checkout:install`
+  adopted in 1.4.0 for the same reason. MySQL has no `CREATE INDEX IF NOT EXISTS`, so no
+  portable clause on the index could do this.
+
+  The success line now reports what the command did:
+  `Setup complete: N of 2 tables created (…).` when it created a table, or
+  `Setup already complete: the sessions and caches tables were already present.` when it did
+  not. It used to be `Setup complete: sessions and caches tables ready.` every time. Both new
+  lines still begin `Setup`, so anything matching on `Setup complete` matches a first run as
+  before.
+
+### Tests
+- `SetupTest` covers a second run, which must change nothing and leave existing rows alone,
+  and a run resumed after only `sessions` was created.
+
 ### Documentation
 - **`ReleaseNotes_1.14.0.md` §5.3 now records the 1.14.0 checklist as complete.** The release
   commit could tick only what was done in this repository before the tag. This post-tag record
