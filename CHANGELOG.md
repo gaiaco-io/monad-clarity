@@ -6,6 +6,13 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Documentation
+- **A design and plan for Mailpit as the default local inbox**, in
+  `resources/docs/superpowers/`. New `monad/skeleton` projects will send mail to a local Mailpit,
+  and the skeleton's `config/mail.php` will refuse `SMTP_ENCRYPTION=none` for a host that is not
+  local. The work lands in `monad-skeleton` and `monad-www`; nothing in Clarity's `src/` changes.
+  A live send confirmed `Smtp` with `SmtpEncryption::None` already delivers to Mailpit.
+
 ## [1.16.1] - 2026-12-06
 
 A mail test no longer fails at random in CI. Nothing in `src/` changes, so an application gets

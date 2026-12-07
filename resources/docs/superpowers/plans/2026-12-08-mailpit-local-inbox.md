@@ -8,10 +8,18 @@
 
 **Tech Stack:** PHP ≥ 8.2, PHPUnit 11, `vlucas/phpdotenv` (already a skeleton dependency), Mailpit v1.34 for the live check.
 
-**Spec:** `resources/docs/superpowers/specs/2026-12-08-mailpit-local-inbox-design.md` (this repo, `monad/clarity`)
+**Spec:** `/Users/marshalyung/development/monad/Clarity/resources/docs/superpowers/specs/2026-12-08-mailpit-local-inbox-design.md` (`monad/clarity`, branch `worktree-mailpit-plan` until merged)
+
+**Premise verified 2026-12-08, before any task.** The unmodified skeleton `config/mail.php`
+(`SMTP_ENCRYPTION=none`) delivered a real text+HTML message through Clarity's `Smtp` to Mailpit
+v1.34.1. `/api/v1/messages` returned `"total":1` with `messages[0].Subject` `"Mailpit check"`.
+With nothing listening, `send()` raised at once:
+`Monad\Clarity\Services\Mail\MailException: Could not connect to 127.0.0.1:2599: Connection refused`.
+No Clarity change is needed.
 
 ## Global Constraints
 
+- Run each repo's tasks from a session started in that repo. A session isolated in one repo's worktree refuses git commands aimed at another. Tasks 1–3 run in skeleton, Task 4 in www.
 - Repos: `/Users/marshalyung/development/monad/skeleton` (`gaiaco-io/monad-skeleton`) and `/Users/marshalyung/development/monad/www` (`gaiaco-io/monad-www`). Nothing changes in Clarity's `src/`.
 - Branch `mailpit-local-inbox` in each repo, in a worktree under `<repo>/.claude/worktrees/mailpit-local-inbox` (`.claude/` is gitignored in skeleton). Run `composer install` inside each worktree: a shared `vendor/` would autoload the main checkout.
 - Never push to `main`; one PR per repo. Merge skeleton first: the www paragraph says new projects default to Mailpit.
@@ -215,7 +223,7 @@ Add it as a `###` subsection at the end of "Sending mail", just before `## Takin
   plus a link to https://mailpit.axllent.org/docs/install/ for other platforms;
 - **set `MAIL_FROM_ADDRESS` in `.env`** (any address will do; Mailpit accepts anything), because a blank sender is refused before anything is sent;
 - open http://localhost:8025;
-- if Mailpit isn't running, `send()` fails with a connection error naming `127.0.0.1:1025`;
+- if Mailpit isn't running, `send()` fails with `Could not connect to 127.0.0.1:1025: Connection refused` (verified wording);
 - **before deploying**: name a real provider in `MAIL_MAILERS`, or set `SMTP_HOST` and `SMTP_ENCRYPTION=starttls`. `config/mail.php` refuses `none` for a non-local host.
 
 Also update README line 25's comment to: `# then edit .env: DB_*, MAIL_FROM_ADDRESS, and CHECKOUT_GATEWAY if you need it`. Mail works locally without touching `MAIL_MAILERS`.
@@ -278,7 +286,7 @@ Expected: `InvalidArgumentException` whose message contains `SMTP_HOST is "smtp.
 - [ ] **Step 5: Prove the "Mailpit not running" message**
 
 Stop Mailpit. Send again with the step 2 overrides.
-Expected: `Monad\Clarity\Services\Mail\MailException` within a few seconds, naming `127.0.0.1:2525`. Record the exact message; the README's wording in Task 2 step 4 must match what it really says.
+Expected: an immediate `MailException: Could not connect to 127.0.0.1:2525: Connection refused`. That wording was verified on 2026-12-08; if it differs, correct the README in Task 2 step 4.
 
 - [ ] **Step 6: Push and open the PR**
 
