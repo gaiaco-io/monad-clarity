@@ -6,6 +6,7 @@ namespace Monad\Clarity\Tests\Middlewares;
 
 use Monad\Clarity\Middlewares\MetaTag;
 use PHPUnit\Framework\Attributes\After;
+use PHPUnit\Framework\Attributes\Before;
 use PHPUnit\Framework\TestCase;
 
 if (!defined('APP')) {
@@ -21,10 +22,48 @@ if (!defined('APP')) {
  */
 final class MetaTagTest extends TestCase
 {
+    private const ENV_KEYS = ['SEO_DEFAULT_DESCRIPTION', 'SEO_LOCALE'];
+
+    /** @var array<string, array{getenv: string|false, env: mixed, server: mixed}> */
+    private array $savedEnv = [];
+
+    #[Before]
+    public function clearSeoEnv(): void
+    {
+        foreach (self::ENV_KEYS as $key) {
+            $this->savedEnv[$key] = ['getenv' => getenv($key), 'env' => $_ENV[$key] ?? null, 'server' => $_SERVER[$key] ?? null];
+            putenv($key);
+            unset($_ENV[$key], $_SERVER[$key]);
+        }
+    }
+
     #[After]
     public function resetMetaTag(): void
     {
         MetaTag::reset();
+
+        foreach ($this->savedEnv as $key => $saved) {
+            putenv($saved['getenv'] === false ? $key : $key . '=' . $saved['getenv']);
+            unset($_ENV[$key], $_SERVER[$key]);
+
+            if ($saved['env'] !== null) {
+                $_ENV[$key] = $saved['env'];
+            }
+
+            if ($saved['server'] !== null) {
+                $_SERVER[$key] = $saved['server'];
+            }
+        }
+    }
+
+    /**
+     * Set a variable the way phpdotenv's createImmutable() loads a .env file (and so the way
+     * monad/skeleton's config/bootstrap.php does): into $_ENV and $_SERVER, never putenv().
+     */
+    private static function setLikeDotenv(string $key, string $value): void
+    {
+        $_ENV[$key] = $value;
+        $_SERVER[$key] = $value;
     }
 
     public function testRenderIncludesTitleDescriptionAndCanonical(): void
@@ -90,5 +129,40 @@ final class MetaTagTest extends TestCase
         MetaTag::reset();
 
         self::assertStringContainsString('<title>Test App</title>', MetaTag::render());
+    }
+
+    public function testSeoDefaultsLoadedFromADotenvFileAreRendered(): void
+    {
+        self::setLikeDotenv('SEO_DEFAULT_DESCRIPTION', 'Described in .env.');
+        self::setLikeDotenv('SEO_LOCALE', 'ms_MY');
+
+        self::assertFalse(getenv('SEO_LOCALE'), 'precondition: a .env-loaded value is not visible to getenv()');
+
+        $html = MetaTag::render();
+
+        self::assertStringContainsString('name="description" content="Described in .env."', $html);
+        self::assertStringContainsString('property="og:locale" content="ms_MY"', $html);
+    }
+
+    public function testSeoDefaultsFromTheEnvSuperglobalWinOverTheProcessEnvironment(): void
+    {
+        putenv('SEO_LOCALE=fr_FR');
+        self::setLikeDotenv('SEO_LOCALE', 'ms_MY');
+
+        self::assertStringContainsString('property="og:locale" content="ms_MY"', MetaTag::render());
+    }
+
+    public function testSeoDefaultsSetInTheProcessEnvironmentStillWork(): void
+    {
+        putenv('SEO_LOCALE=fr_FR');
+
+        self::assertStringContainsString('property="og:locale" content="fr_FR"', MetaTag::render());
+    }
+
+    public function testAnEmptySeoDefaultFallsBack(): void
+    {
+        self::setLikeDotenv('SEO_LOCALE', '');
+
+        self::assertStringContainsString('property="og:locale" content="en_US"', MetaTag::render());
     }
 }
