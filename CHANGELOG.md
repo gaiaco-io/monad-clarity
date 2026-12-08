@@ -6,6 +6,11 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.16.2] - 2026-12-09
+
+`MetaTag` now picks up its `SEO_*` defaults from a `.env` file, as monad/skeleton loads it. One
+private method changes, and no signature does.
+
 ### Fixed
 - **`MetaTag` now finds its `SEO_*` defaults when they are set in a `.env` file.** It read
   `SEO_DEFAULT_DESCRIPTION`, `SEO_DEFAULT_IMAGE`, `SEO_TWITTER_SITE`, `SEO_LOCALE`,
