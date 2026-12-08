@@ -6,6 +6,20 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Fixed
+- **`MetaTag` now finds its `SEO_*` defaults when they are set in a `.env` file.** It read
+  `SEO_DEFAULT_DESCRIPTION`, `SEO_DEFAULT_IMAGE`, `SEO_TWITTER_SITE`, `SEO_LOCALE`,
+  `SEO_ORG_NAME` and `SEO_ORG_LOGO` with `getenv()` alone. monad/skeleton loads `.env` with
+  phpdotenv's `createImmutable()`, which fills `$_ENV` and `$_SERVER` but never calls
+  `putenv()`. So in a skeleton app, every one of those values set in `.env` was ignored without a
+  word: pages rendered with no default description, social-preview image or Twitter handle, the
+  `en_US` locale, and the app name in place of the organisation's.
+
+  `MetaTag` now reads `$_ENV`, then `$_SERVER`, then `getenv()`. A value set only in the process
+  environment still works as before, and unset or empty still means no default. When the same key
+  is set in both `$_ENV` and the process environment with different values, `$_ENV` now wins.
+  `API_Contracts.md` says so. No signature changes.
+
 ## [1.16.1] - 2026-12-06
 
 A mail test no longer fails at random in CI. Nothing in `src/` changes, so an application gets

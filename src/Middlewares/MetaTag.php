@@ -841,11 +841,16 @@ final class MetaTag
         return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
     }
 
+    /**
+     * $_ENV and $_SERVER come before getenv() because a .env loader need not call putenv():
+     * phpdotenv's createImmutable(), which monad/skeleton boots with, fills only the two
+     * superglobals, so getenv() alone never sees a default set in .env.
+     */
     private static function envDefault(string $key): ?string
     {
-        $value = getenv($key);
+        $value = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
 
-        if ($value === false || $value === '') {
+        if (!is_string($value) || $value === '') {
             return null;
         }
 
