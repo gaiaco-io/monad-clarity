@@ -6,6 +6,13 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Documentation
+- **A design and plan for Mailpit as the default local inbox**, in
+  `resources/docs/superpowers/`. New `monad/skeleton` projects send mail to a local Mailpit, and
+  the skeleton's `config/mail.php` refuses `SMTP_ENCRYPTION=none` for a host that is not local
+  (`monad-skeleton` #33, `monad-www` #55). Nothing in Clarity's `src/` changed for it: a live
+  send confirmed `Smtp` with `SmtpEncryption::None` already delivers to Mailpit.
+
 ## [1.16.2] - 2026-12-09
 
 `MetaTag` now picks up its `SEO_*` defaults from a `.env` file, as monad/skeleton loads it. One
