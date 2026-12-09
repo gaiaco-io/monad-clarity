@@ -23,13 +23,16 @@ final class SocketTransport implements SmtpTransport
 
     public function open(string $host, int $port, int $timeoutSeconds, bool $implicitTls): void
     {
-        $this->description = sprintf('%s:%d', $host, $port);
+        // A bare IPv6 literal must be bracketed: `tcp://::1:1025` is not an address PHP can parse,
+        // and fails as a lookup of an empty host name.
+        $address = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? "[{$host}]" : $host;
+        $this->description = sprintf('%s:%d', $address, $port);
 
         $errorCode = 0;
         $errorMessage = '';
 
         $stream = @stream_socket_client(
-            sprintf('%s://%s:%d', $implicitTls ? 'ssl' : 'tcp', $host, $port),
+            sprintf('%s://%s:%d', $implicitTls ? 'ssl' : 'tcp', $address, $port),
             $errorCode,
             $errorMessage,
             $timeoutSeconds,

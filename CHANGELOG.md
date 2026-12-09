@@ -6,6 +6,17 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Fixed
+- **`MailAdapters\Smtp` now connects to a bare IPv6 host such as `::1`.** `SocketTransport`
+  placed the host into the address as written, so `::1` became `tcp://::1:1025`, which PHP
+  cannot parse: every send failed with `Could not connect to ::1:1025: php_network_getaddresses:
+  getaddrinfo for  failed`. An IPv6 literal is now bracketed, and error messages name it as
+  `[::1]:1025`. A host already written with brackets, and every IPv4 address or host name,
+  connects exactly as before. The TLS peer name is still the host as written. Found while making
+  Mailpit the skeleton's default: its `config/mail.php` accepts `::1` as a local relay. A new
+  `SocketTransportTest` connects to a real loopback socket for IPv4, bare IPv6 and bracketed
+  IPv6, and is skipped where IPv6 loopback is unavailable.
+
 ### Documentation
 - **A design and plan for Mailpit as the default local inbox**, in
   `resources/docs/superpowers/`. New `monad/skeleton` projects send mail to a local Mailpit, and
