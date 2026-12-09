@@ -24,10 +24,8 @@ want to copy (`ReleasePolicy.md`, "Skeleton releases").
 
 Skeleton 1.4.0 is the case that set this rule. Its refusal of unencrypted SMTP to a public
 host was written into `config/mail.php`, so it reached no application created before it.
-Frameworks that copy a template once (Laravel, Phoenix, Django) keep that template small for
-the same reason; Symfony Flex and Rails instead ship an updater that merges template changes
-into an edited copy. Monad takes the first route, and builds an updater only if skeleton drift
-becomes a recurring cost.
+Monad builds no command that merges skeleton changes into an edited copy; one is worth its
+weight only if skeleton drift becomes a recurring cost.
 
 ## 2. Namespace
 
