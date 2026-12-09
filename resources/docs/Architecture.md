@@ -14,6 +14,21 @@ Rationale: structurally enforces "do not modify Monad core" — nobody edits `ve
 accident — and lets every scaffolded app receive core fixes with one command. Mirrors the
 Laravel `laravel/laravel` vs `laravel/framework` split and the Symfony `symfony/skeleton` model.
 
+**What an existing application must receive lives in Clarity.** The skeleton is copied once,
+so a change made only to a skeleton file reaches new projects and no others. Anything an
+application already in production needs, a security check above all but also a correctness fix
+or a safer default, is therefore built in Clarity, where `composer update monad/clarity`
+delivers it, and the skeleton file only passes values in. A skeleton release is then a change
+to how *new* projects start, and each one says, file by file, what an existing application may
+want to copy (`ReleasePolicy.md`, "Skeleton releases").
+
+Skeleton 1.4.0 is the case that set this rule. Its refusal of unencrypted SMTP to a public
+host was written into `config/mail.php`, so it reached no application created before it.
+Frameworks that copy a template once (Laravel, Phoenix, Django) keep that template small for
+the same reason; Symfony Flex and Rails instead ship an updater that merges template changes
+into an edited copy. Monad takes the first route, and builds an updater only if skeleton drift
+becomes a recurring cost.
+
 ## 2. Namespace
 
 Root namespace is `Monad\Clarity\`, PSR-4 mapped to `src/` (`"Monad\\Clarity\\": "src/"`).

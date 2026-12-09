@@ -6,6 +6,20 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Documentation
+- **What an existing application must receive now ships in Clarity, and that is written down.**
+  The skeleton is copied once at `create-project` and never updated, so a change made only to a
+  skeleton file reaches new projects alone. Skeleton 1.4.0 showed the cost: its refusal of
+  unencrypted SMTP to a public host lives in `config/mail.php` and reached no application created
+  before it. `Architecture.md` §1 now states the rule (anything an existing application needs,
+  security above all, is built in Clarity and the skeleton file only passes values in), and
+  `CLAUDE.md` carries it as a hard rule.
+- **Every skeleton release now says what an existing application may want to copy.**
+  `ReleasePolicy.md` gains a "Skeleton releases" section: each skeleton CHANGELOG entry ends with
+  "Upgrading an existing app", listing each changed file an application owns as recommended or
+  optional, with the `git diff` that shows it. Publication checklist item 10 checks that section
+  exists, and that nothing it recommends is logic that belongs in Clarity.
+
 ## [1.16.3] - 2026-12-10
 
 `MailAdapters\Smtp` now reaches a bare IPv6 host such as `::1`. Only how `SocketTransport`
