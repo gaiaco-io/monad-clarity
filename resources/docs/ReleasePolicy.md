@@ -44,6 +44,27 @@ may change in any release, including patch releases, without a major version bum
 Clarity release (not a local path repository). Same order for every subsequent coordinated
 release: Clarity ships, skeleton follows.
 
+## Skeleton releases
+
+The skeleton is copied once at `create-project` and never updated through Composer
+(`CrossRepoContracts.md` §1), so a skeleton release changes how new projects start and nothing
+else. Two rules follow.
+
+- **What existing applications must receive ships in Clarity**, never only in a skeleton file
+  (`Architecture.md` §1). A skeleton change that every existing application *should* copy, a
+  security check above all, is a sign the logic is in the wrong repository.
+- **Every skeleton CHANGELOG entry ends with an "Upgrading an existing app" section.** It lists
+  each file the release changed that an application owns, marks it **recommended** or
+  **optional** with one line on why, and gives the command that shows the change:
+
+  ```sh
+  git diff v1.3.0 v1.4.0 -- config/mail.php
+  ```
+
+  `README.md` and `CHANGELOG.md` are never listed, since no application copies them. A release
+  that changes no file an application owns says so in one line, and names the Clarity version
+  `composer update monad/clarity` now brings, if that moved.
+
 ## CHANGELOG discipline
 
 Every change — patch, minor, or major — gets a `CHANGELOG.md` entry before merge, categorised
@@ -124,6 +145,11 @@ built. `ReleaseNotes_1.3.0.md` §2.1 records that decision and the reasoning beh
    README still claimed `1.1.0` and the skeleton's claimed a Clarity that resolved to
    `1.0.1`, three releases behind. It is the first thing a visitor reads and the last thing
    anyone remembers, so it is a checklist item rather than a habit.
+
+10. **The skeleton's CHANGELOG entry ends with "Upgrading an existing app"** (see "Skeleton
+    releases" above). Before writing it, check that no file it marks recommended holds logic an
+    existing application must have. If one does, that logic belongs in Clarity, and moving it
+    there comes before the tag.
 
 ## Repository authority
 

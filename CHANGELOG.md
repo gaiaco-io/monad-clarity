@@ -6,6 +6,40 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Deprecated
+- **From 2.0.0, `MailAdapters\Smtp` refuses `SmtpEncryption::None` for a host that is not
+  local.** `None` was always meant for a relay on this machine or a private network, such as
+  Mailpit (`ReleaseNotes_1.6.0.md` §2.11), but nothing in Clarity enforces that, so a
+  development `.env` copied to a server sends mail, and any SMTP credentials, in the clear.
+  Skeleton 1.4.0's `config/mail.php` refuses it, but only in projects created from 1.4.0 on.
+  In 2.0.0 the constructor throws `InvalidArgumentException` for the hosts that check refuses,
+  with "local" defined the same way: an IPv4 address outside the global range, an IPv6 address
+  that is loopback, unique-local or link-local (an IPv4-mapped one judged as its IPv4 address),
+  a dotless name starting with a letter, or a name
+  under `.localhost`, `.internal`, `.local` or `.home.arpa`. Nothing changes in 1.x. If you
+  construct `Smtp` with `None`, point it at a local or private relay, or switch to `StartTls` or
+  `ImplicitTls`, before upgrading.
+
+  No warning is raised at runtime, which `ReleasePolicy.md` asks for "where feasible". Here it
+  is not: `Mediator` turns every error that `error_reporting()` allows, `E_USER_DEPRECATED`
+  included, into an `ErrorException`, so under the skeleton's bootstrap a warning would fail the
+  request just as the refusal will, and `Smtp` has no logger to record it quietly. This entry
+  and the note in `API_Contracts.md` are the announcement.
+
+### Documentation
+- **What an existing application must receive now ships in Clarity, and that is written down.**
+  The skeleton is copied once at `create-project` and never updated, so a change made only to a
+  skeleton file reaches new projects alone. Skeleton 1.4.0 showed the cost: its refusal of
+  unencrypted SMTP to a public host lives in `config/mail.php` and reached no application created
+  before it. `Architecture.md` §1 now states the rule (anything an existing application needs,
+  security above all, is built in Clarity and the skeleton file only passes values in), and
+  `CLAUDE.md` carries it as a hard rule.
+- **Every skeleton release now says what an existing application may want to copy.**
+  `ReleasePolicy.md` gains a "Skeleton releases" section: each skeleton CHANGELOG entry ends with
+  "Upgrading an existing app", listing each changed file an application owns as recommended or
+  optional, with the `git diff` that shows it. Publication checklist item 10 checks that section
+  exists, and that nothing it recommends is logic that belongs in Clarity.
+
 ## [1.16.3] - 2026-12-10
 
 `MailAdapters\Smtp` now reaches a bare IPv6 host such as `::1`. Only how `SocketTransport`

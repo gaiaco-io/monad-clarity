@@ -46,6 +46,10 @@ the application skeleton lives in the separate `monad/skeleton` repo.
   that adapter. A new subscription adapter implements the interface with the same parameter names,
   and joins both data providers in `SubscriptionsTest`, which is what checks them.
 - Semver strictly: patch = fixes, minor = additive, major = breaking. Update CHANGELOG.md with every change.
+- The skeleton is copied once and never updated, so anything an existing application must
+  receive, security above all, ships in Clarity and never only in a skeleton file
+  (`Architecture.md` §1). Every skeleton CHANGELOG entry ends with an "Upgrading an existing
+  app" section (`ReleasePolicy.md`, "Skeleton releases").
 - Built-in tables use `DATETIME` (second precision) and UUID `char(36)` primary keys by default.
 - Setup-owned tables are exactly `sessions` and `caches`. A feature that needs its own table
   ships an opt-in, re-runnable `*:install` command instead (`checkout:install`,
