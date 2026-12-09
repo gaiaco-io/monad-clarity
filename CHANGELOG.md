@@ -6,6 +6,15 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Documentation
+- **`ReleaseNotes_1.17.0.md` §5.2 now records the whole 1.17.0 checklist.** The release commit
+  could tick only what was done in this repository before the tag. This post-tag record ticks,
+  with their evidence:
+  - the `mitosis health` run against 1.17.0 resolved from Packagist;
+  - the tag, Packagist and the GitHub Release;
+  - website documentation, which needs no change because 1.17.0 changes no behaviour;
+  - the skeleton mirrors, Status line and upgrade section, done in skeleton 1.4.1.
+
 ## [1.17.0] - 2026-12-10
 
 Announces the first deprecation in Clarity: from 2.0.0, `MailAdapters\Smtp` refuses unencrypted

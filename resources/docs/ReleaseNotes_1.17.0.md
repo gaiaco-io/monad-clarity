@@ -128,17 +128,29 @@ working copy's `src/`.
 
 ### 5.2 The release checklist
 
-`ReleasePolicy.md`'s Packagist publication checklist. The release commit ticks what was done in this
-repository before the tag. The rest is ticked by a post-tag record.
+`ReleasePolicy.md`'s Packagist publication checklist, complete. The release commit ticked what was
+done in this repository before the tag. Items 4 and 6 to 10 were ticked by a post-tag record.
 
 - [x] 1. `CHANGELOG.md` has its `[1.17.0]` section.
 - [x] 2. `composer.json` reviewed. The PHP floor and dependencies are unchanged, the branch alias
   is now `1.17.x-dev`, and `composer validate --strict` passes.
 - [x] 3. Full PHPUnit suite green: 1587 tests.
-- [ ] 4. `mitosis health` against a fresh `create-project` resolving 1.17.0 from Packagist.
+- [x] 4. `mitosis health` against a fresh `create-project` resolving 1.17.0 from Packagist.
+  `composer show` reported `v1.17.0` at `6f1575c`, with `resources/` and `CLAUDE.md` absent from
+  the installed dist. On SQLite, `setup` created both tables, and after `migrate` every check
+  passed and the exit code was 0. MySQL was not used.
 - [x] 5. `.gitattributes` `export-ignore` list current. No file was added outside `resources/`.
-- [ ] 6. Tag pushed, and Packagist confirmed.
-- [ ] 7. Website documentation.
-- [ ] 8. Skeleton mirrors checked for drift.
-- [ ] 9. README Status line: `1.17.0` here, and the skeleton's "resolves to" line.
-- [ ] 10. The skeleton's CHANGELOG entry ends with "Upgrading an existing app".
+- [x] 6. Tag pushed, and Packagist confirmed. Annotated tag `v1.17.0` is on `6f1575c`, the merge
+  of #67. Packagist lists `v1.17.0` at that commit, and the GitHub Release is Latest. Its
+  `release` webhook reached `monad.gaiaco.io`, whose changelog lists 1.17.0.
+- [x] 7. Website documentation: no change. The docs describe only behaviour the site runs, and
+  `monad-www`'s `VersionMentionsTest` refuses prose that names a version or a release to come.
+  1.17.0 changes no behaviour, and the refusal it announces is 2.0.0's, so `/docs/services/mail`
+  stays accurate as it is. The deprecation reaches the site through its changelog.
+- [x] 8. Skeleton mirrors. `CrossRepoContracts.md` and `RepoMap.md` are byte-identical between
+  `v1.17.0` and the skeleton, so neither changed.
+- [x] 9. README Status line: this repository's is `1.17.0`, and the skeleton's "resolves to" line
+  says `1.17.0` (`monad-skeleton` #41, tagged `v1.4.1`).
+- [x] 10. Skeleton 1.4.1's CHANGELOG entry ends with "Upgrading an existing app": no file an app
+  owns changed. It is the first entry written with the section at release time; 1.4.0's was added
+  after its tag (`monad-skeleton` #40).
