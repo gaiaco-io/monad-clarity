@@ -294,6 +294,11 @@ Adapters, each declaring the constructor its provider actually needs:
 - `MailAdapters\AmazonSes(object $client, ?string $configurationSetName = null)` — the client is
   any object exposing `sendEmail(array $args)`; no timeout, since the injected client owns it.
 - `MailAdapters\Smtp(string $host, int $port = 587, ?string $username = null, ?string $password = null, SmtpEncryption $encryption = SmtpEncryption::StartTls, ?SmtpTransport $transport = null, int $timeoutSeconds = 30, ?string $ehloDomain = null)`
+  — **deprecated use:** from 2.0.0 the constructor refuses `SmtpEncryption::None` unless
+  `$host` is local (an IPv4 address outside the global range; an IPv6 loopback, unique-local or
+  link-local address; a dotless name starting with a letter; or a name under `.localhost`,
+  `.internal`, `.local` or `.home.arpa`), as skeleton 1.4.0's `config/mail.php` already does.
+  See CHANGELOG, Deprecated.
 
 `Mail\MailerPool(array $mailers)` extends `Mail`, so a pool is a mailer. Priority is array
 order; an empty pool is refused at construction; duplicate mailer names are allowed. It
