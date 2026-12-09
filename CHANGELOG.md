@@ -6,6 +6,14 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-10
+
+Announces the first deprecation in Clarity: from 2.0.0, `MailAdapters\Smtp` refuses unencrypted
+SMTP to a host that is not local. Nothing changes in 1.x, and nothing in `src/` changes in this release;
+it is a minor because `ReleasePolicy.md` announces a deprecation in one. It also writes down the rule that
+anything an existing application must receive ships in Clarity, never only in a skeleton file.
+`ReleaseNotes_1.17.0.md` records the decisions.
+
 ### Deprecated
 - **From 2.0.0, `MailAdapters\Smtp` refuses `SmtpEncryption::None` for a host that is not
   local.** `None` was always meant for a relay on this machine or a private network, such as

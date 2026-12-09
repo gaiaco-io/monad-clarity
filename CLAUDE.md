@@ -232,6 +232,16 @@ canonical for every document below — where the skeleton repo carries a mirror,
     `active`, `trialing` and `past_due` subscriptions, not on a `paused` one (§2.8).
   - **The URL is a bearer credential.** It is created per visit for an owner the application has
     verified, and is never stored, logged or put in an exception message (§2.11).
+- `ReleaseNotes_1.17.0.md` — WHAT ships in 1.17.0 (nothing in `src/`: a deprecation and a rule),
+  and the decisions behind it. FROZEN. Read before touching `MailAdapters\Smtp`'s encryption
+  check, or before putting logic in a skeleton file. The three most load-bearing:
+  - **From 2.0.0, `Smtp` refuses `SmtpEncryption::None` for a host that is not local**, with
+    "local" defined exactly as skeleton 1.4.0's `config/mail.php` defines it (§1.1, §2.4).
+  - **No runtime deprecation warning, because Mediator would make it a refusal.** It turns
+    `E_USER_DEPRECATED` into an `ErrorException`, so a deprecation here is announced in writing
+    (§2.3).
+  - **What an existing application must receive ships in Clarity**, not through a skeleton
+    updater, because no application records which skeleton it came from (§2.1).
 - `GapAnalysis_BuildPlan_1.6.0.md` — the five-phase build sequence for 1.6.0 and its
   acceptance gate. Superseded as specification by the release notes above; still live for
   sequence and for which phases remain.
