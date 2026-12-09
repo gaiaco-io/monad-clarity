@@ -6,6 +6,11 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.16.3] - 2026-12-10
+
+`MailAdapters\Smtp` now reaches a bare IPv6 host such as `::1`. Only how `SocketTransport`
+builds the address it connects to changes, and no signature does.
+
 ### Fixed
 - **`MailAdapters\Smtp` now connects to a bare IPv6 host such as `::1`.** `SocketTransport`
   placed the host into the address as written, so `::1` became `tcp://::1:1025`, which PHP
