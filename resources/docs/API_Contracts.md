@@ -645,8 +645,10 @@ ambient sources directly, owned by the consuming app, not Clarity:
   `config/bootstrap.php`). Used as the title/Open-Graph-URL/JSON-LD fallback when a
   controller doesn't set `title`/`og_url` explicitly via `MetaTag::set()`.
 - `SEO_DEFAULT_DESCRIPTION`, `SEO_DEFAULT_IMAGE`, `SEO_TWITTER_SITE`, `SEO_LOCALE`,
-  `SEO_ORG_NAME`, `SEO_ORG_LOGO` environment variables, read via `getenv()` — fallback
-  defaults for the corresponding `MetaTag::set()` fields.
+  `SEO_ORG_NAME`, `SEO_ORG_LOGO` environment variables, read from `$_ENV`, then `$_SERVER`,
+  then `getenv()` — fallback defaults for the corresponding `MetaTag::set()` fields. Unset or
+  empty means no default. The superglobals come first because a `.env` loader need not call
+  `putenv()`: phpdotenv's `createImmutable()`, which the skeleton uses, fills only those two.
 
 Both must be present before `MetaTag::render()` is called from a layout, or fields that
 should have a sensible default (page title, canonical URL, JSON-LD organisation name)
