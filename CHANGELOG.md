@@ -6,6 +6,16 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Documentation
+- **`ReleaseNotes_1.18.0.md` §5.2 now records the whole 1.18.0 checklist.** The release commit
+  could tick only what was done in this repository before the tag. This post-tag record ticks,
+  with their evidence:
+  - the `mitosis health` run against 1.18.0 resolved from Packagist, and a served page that signs
+    its CSRF token;
+  - the tag, Packagist and the GitHub Release;
+  - website documentation: the HMAC page's new "An empty key" section (`monad-www` #63);
+  - the skeleton mirrors, Status line and upgrade section, done in skeleton 1.4.2.
+
 ## [1.18.0] - 2026-12-10
 
 `Utils\HMAC` refuses an empty key, so a blank secret can no longer make `Csrf`, `Authentication`
