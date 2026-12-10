@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Monad\Clarity\Tests\Services\CheckoutAdapters\Contract;
 
-use Monad\Clarity\Utils\HMAC;
 use Nyholm\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
 
@@ -68,8 +67,9 @@ abstract class StripeContractTestCase extends CheckoutContractTestCase
             'data' => ['object' => $this->deliveredSession()],
         ], JSON_THROW_ON_ERROR);
 
+        // hash_hmac() rather than HMAC::sign(), which refuses the empty key a forgery test needs.
         return [$body, [
-            'Stripe-Signature' => sprintf('t=%d,v1=%s', $timestamp, HMAC::sign($timestamp . '.' . $body, $secret ?? self::WEBHOOK_SECRET)),
+            'Stripe-Signature' => sprintf('t=%d,v1=%s', $timestamp, hash_hmac('sha256', $timestamp . '.' . $body, $secret ?? self::WEBHOOK_SECRET)),
         ]];
     }
 

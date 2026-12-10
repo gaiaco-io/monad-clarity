@@ -666,6 +666,10 @@ silently fall back to `'Application'`/empty string instead.
 logs), `ConstantTime` (constant-time comparison). Pure, dependency-free helpers — no service
 in this list depends on application state.
 
+`HMAC::sign()` throws an `InvalidArgumentException` for an empty key, and `HMAC::verify()`
+returns `false` under one, so everything that signs with `HMAC` behaves the same way: `Csrf`,
+`Authentication`, `SignedURL`, and the Paddle and Stripe adapters.
+
 ## Services\Console — `Monad\Clarity\Services\Console`
 
 `Console::run(array $argv): int` — see `CrossRepoContracts.md` §2–3 for the full stability

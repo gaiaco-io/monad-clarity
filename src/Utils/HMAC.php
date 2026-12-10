@@ -23,9 +23,13 @@ final class HMAC
 
     /**
      * Sign data with a key, returning a hex-encoded digest.
+     *
+     * An empty key is refused: anyone can compute an HMAC under it, so a signature made with it
+     * proves nothing, and there is no safe digest to return instead.
      */
     public static function sign(string $data, string $key, string $algorithm = self::DEFAULT_ALGORITHM): string
     {
+        self::assertUsableKey($key);
         self::assertSupportedAlgorithm($algorithm);
 
         return hash_hmac($algorithm, $data, $key);
@@ -33,6 +37,9 @@ final class HMAC
 
     /**
      * Verify a signature against data and a key, in constant time.
+     *
+     * Under an empty key nothing verifies, not even a signature made with it: anyone could have
+     * made that signature. This fails closed, returning false as for any other bad signature.
      */
     public static function verify(
         string $data,
@@ -40,7 +47,23 @@ final class HMAC
         string $key,
         string $algorithm = self::DEFAULT_ALGORITHM
     ): bool {
+        self::assertSupportedAlgorithm($algorithm);
+
+        if ($key === '') {
+            return false;
+        }
+
         return ConstantTime::equals(self::sign($data, $key, $algorithm), $signature);
+    }
+
+    private static function assertUsableKey(string $key): void
+    {
+        if ($key === '') {
+            throw new InvalidArgumentException(
+                'Refusing to sign with an empty key: anyone can compute that signature. '
+                . 'Set the secret it comes from to a long random value.'
+            );
+        }
     }
 
     private static function assertSupportedAlgorithm(string $algorithm): void

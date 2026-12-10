@@ -52,6 +52,29 @@ final class HMACTest extends TestCase
         );
     }
 
+    /**
+     * Anyone can compute an HMAC under the empty key, so a signature made with it proves nothing.
+     */
+    public function testSignRefusesAnEmptyKey(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('empty key');
+
+        HMAC::sign('payload', '');
+    }
+
+    public function testVerifyFailsClosedUnderAnEmptyKeyEvenForASignatureMadeWithIt(): void
+    {
+        self::assertFalse(HMAC::verify('payload', hash_hmac('sha256', 'payload', ''), ''));
+    }
+
+    public function testVerifyStillRefusesAnUnsupportedAlgorithmUnderAnEmptyKey(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        HMAC::verify('payload', 'signature', '', 'not-a-real-algorithm');
+    }
+
     public function testUnsupportedAlgorithmThrows(): void
     {
         $this->expectException(InvalidArgumentException::class);
