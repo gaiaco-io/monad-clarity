@@ -6,6 +6,14 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-10
+
+`Utils\HMAC` refuses an empty key, so a blank secret can no longer make `Csrf`, `Authentication`
+or `SignedURL` issue a token anyone could forge. Skeleton 1.3.0 refused a blank `APP_SECRET` only
+in projects created from it on; this reaches every application through Composer. It is a minor
+under `ReleasePolicy.md`'s exception for security fixes, because an application signing under a
+blank secret now fails where it signs. `ReleaseNotes_1.18.0.md` records the decisions.
+
 ### Security
 - **`Utils\HMAC` refuses to sign with an empty key, and nothing verifies under one.** `sign()`
   throws an `InvalidArgumentException`. `verify()` returns `false`, even for a signature made
