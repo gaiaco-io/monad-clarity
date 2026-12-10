@@ -242,6 +242,15 @@ canonical for every document below — where the skeleton repo carries a mirror,
     (§2.3).
   - **What an existing application must receive ships in Clarity**, not through a skeleton
     updater, because no application records which skeleton it came from (§2.1).
+- `ReleaseNotes_1.18.0.md` — WHAT ships in 1.18.0 (`Utils\HMAC` refusing an empty key), and the
+  decisions behind it. FROZEN. Read before touching `HMAC` or how a middleware gets its secret.
+  The three most load-bearing:
+  - **The check lives in `HMAC`, not in the middlewares' constructors**, so it fires where a
+    signature is made or checked, never at boot, and covers `SignedURL` too (§2.1).
+  - **`sign()` throws and `verify()` fails closed.** A throwing `verify()` turned the 403 that the
+    skeleton's `AppSecretTest` asserts into a 500 in every project that copied it (§2.2).
+  - **A forging test uses `hash_hmac()`, never `HMAC::sign($data, '')`**, which now refuses.
+    That is why the Checkout contract suite's helpers changed and its assertions did not (§2.5).
 - `GapAnalysis_BuildPlan_1.6.0.md` — the five-phase build sequence for 1.6.0 and its
   acceptance gate. Superseded as specification by the release notes above; still live for
   sequence and for which phases remain.
