@@ -667,8 +667,9 @@ logs), `ConstantTime` (constant-time comparison). Pure, dependency-free helpers 
 in this list depends on application state.
 
 `HMAC::sign()` throws an `InvalidArgumentException` for an empty key, and `HMAC::verify()`
-returns `false` under one, so everything that signs with `HMAC` behaves the same way: `Csrf`,
-`Authentication`, `SignedURL`, and the Paddle and Stripe adapters.
+returns `false` under one. `Csrf`, `Authentication` and `SignedURL` inherit this: issuing a
+token or URL under an empty secret throws, and checking one rejects it. The Paddle and Stripe
+adapters refuse an empty webhook secret with a `CheckoutException` before reaching `HMAC`.
 
 ## Services\Console — `Monad\Clarity\Services\Console`
 
