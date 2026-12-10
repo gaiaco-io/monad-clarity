@@ -76,6 +76,24 @@ final class SignedURLTest extends TestCase
         self::assertFalse(SignedURL::verify($stripped, 'secret'));
     }
 
+    public function testSignRefusesAnEmptySecret(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        SignedURL::sign('https://example.com/download', 3600, '');
+    }
+
+    /**
+     * Anyone can sign under the empty secret, so a URL signed with it must not verify.
+     */
+    public function testVerifyFalseForAUrlForgedUnderAnEmptySecret(): void
+    {
+        $canonical = 'https://example.com/download?expires=' . (time() + 3600);
+        $forged = $canonical . '&signature=' . hash_hmac('sha256', $canonical, '');
+
+        self::assertFalse(SignedURL::verify($forged, ''));
+    }
+
     public function testSignWorksWithRelativeUrls(): void
     {
         $url = SignedURL::sign('/download/report.pdf', 3600, 'secret');

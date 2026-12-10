@@ -437,6 +437,34 @@ final class AuthenticationTest extends TestCase
         self::assertSame('user-1', $auth->verifyPasswordResetToken($token));
     }
 
+    /**
+     * With an empty secret, a reset token for any user id is forgeable by anyone who knows
+     * the id. Verifying one must name no user.
+     */
+    public function testAPasswordResetTokenForgedUnderAnEmptySecretIsRejected(): void
+    {
+        $payload = 'password_reset.' . rtrim(strtr(base64_encode('user-1'), '+/', '-_'), '=') . '.' . time();
+
+        self::assertNull($this->authWithoutASecret()->verifyPasswordResetToken($payload . '.' . hash_hmac('sha256', $payload, '')));
+    }
+
+    public function testNoPasswordResetTokenIsIssuedUnderAnEmptySecret(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->authWithoutASecret()->issuePasswordResetToken('user-1');
+    }
+
+    private function authWithoutASecret(): Authentication
+    {
+        return new Authentication(
+            findByCredential: fn () => null,
+            findById: fn () => null,
+            hmacSecret: '',
+            loginRateLimiter: $this->rateLimiter(),
+        );
+    }
+
     public function testPasswordResetTokenCannotBeReplayedAsAnEmailVerificationToken(): void
     {
         $auth = $this->auth();

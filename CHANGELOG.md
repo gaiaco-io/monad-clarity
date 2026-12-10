@@ -6,6 +6,42 @@ All notable changes to `monad/clarity` are documented in this file. Format follo
 
 ## [Unreleased]
 
+### Security
+- **`Utils\HMAC` refuses to sign with an empty key, and nothing verifies under one.** `sign()`
+  throws an `InvalidArgumentException`. `verify()` returns `false`, even for a signature made
+  with the empty key. Anyone can compute an HMAC under the empty key, so a blank secret made
+  Clarity issue tokens anyone could forge. Measured on 1.17.0 with `hmacSecret: ''`:
+  - a session-less CSRF token forged with `hash_hmac('sha256', $nonce, '')` was accepted (200);
+  - a password-reset token forged the same way resolved to the user id written into it.
+
+  The CSRF forgery needs nothing. The reset forgery needs the target's user id, which is not
+  secret, though a UUID is hard to guess. Both are now rejected: 403 and `null`.
+
+  Skeleton 1.3.0's `AppSecret` already refuses a blank `APP_SECRET`, but only in projects created
+  from 1.3.0 on. This check reaches every application through `composer update monad/clarity`
+  (`Architecture.md` §1).
+
+  Worth knowing:
+  - **An application that signs under a blank secret now fails where it signs.**
+    `Csrf::tokenFor()`, `Authentication::issueEmailVerificationToken()` and
+    `issuePasswordResetToken()`, and `SignedURL::sign()` throw. The skeleton's `public/index.php`
+    calls `tokenFor()` on every request, so such an application fails every web request until
+    the secret is set. That is the intent: it was issuing forgeable tokens. The break comes at
+    the first signature, not at boot, so an application that never signs is unaffected.
+  - **Before skeleton 1.3.0, a set secret could still arrive empty.** Those projects read
+    `APP_SECRET` with `getenv()`, which sees nothing set only in `.env`, so they may be signing
+    with `''` although `.env` sets the secret. Skeleton 1.3.0's CHANGELOG describes the fix to
+    copy.
+  - **Verification fails closed instead of throwing.** A token checked under a blank secret gets
+    the same answer as any bad token: a 403, `null`, or a `CheckoutException`. A throwing
+    `verify()` would have turned into a 500 the 403 that the skeleton's `AppSecretTest` asserts,
+    breaking that test in every project created from 1.3.0 on.
+  - **A test that forges with `HMAC::sign($data, '')` now errors.** Forge with `hash_hmac()`.
+    The Checkout contract suite's callback helpers did this. They now call `hash_hmac()`, and
+    no assertion changed.
+  - **The Paddle and Stripe adapters are unchanged.** Both already refused an empty webhook
+    secret before reaching `HMAC`.
+
 ### Documentation
 - **`ReleaseNotes_1.17.0.md` §5.2 now records the whole 1.17.0 checklist.** The release commit
   could tick only what was done in this repository before the tag. This post-tag record ticks,

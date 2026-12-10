@@ -186,6 +186,28 @@ final class CsrfTest extends TestCase
         self::assertSame(403, $csrf($submitRequest, $this->next())->status());
     }
 
+    /**
+     * With an empty secret, anyone could mint a stateless token: the HMAC under the empty key
+     * needs nothing the attacker lacks. Such a token is rejected like any other bad one.
+     */
+    public function testAStatelessTokenForgedUnderAnEmptySecretIsRejected(): void
+    {
+        $nonce = 'forged.' . time();
+        $submitRequest = Request::fromArrays(
+            server: ['REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/contact'],
+            input: [Csrf::FIELD_NAME => $nonce . '.' . hash_hmac('sha256', $nonce, '')],
+        );
+
+        self::assertSame(403, (new Csrf(''))($submitRequest, $this->next())->status());
+    }
+
+    public function testNoStatelessTokenIsIssuedUnderAnEmptySecret(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        (new Csrf(''))->tokenFor(Request::fromArrays(server: ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/contact']));
+    }
+
     public function testExpiredStatelessTokenIsRejected(): void
     {
         $csrf = new Csrf(self::SECRET, statelessTokenTtlSeconds: -1);
